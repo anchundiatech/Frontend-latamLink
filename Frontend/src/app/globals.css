@@ -5,6 +5,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Tarjetas translúcidas: siguen al tema igual que el texto que llevan. */
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-bg-hover: rgba(255, 255, 255, 0.9);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(15, 17, 26, 0.1);
+  --glass-border-strong: rgba(15, 17, 26, 0.12);
+  --glass-shadow: 0 10px 40px rgba(15, 17, 26, 0.12);
+
   --background: #ffffff;
   --surface: #f4f7fb;
   --surface-dim: #e8edf5;
@@ -29,6 +37,13 @@
 }
 
 .dark {
+  --glass-bg: rgba(23, 31, 51, 0.55);
+  --glass-bg-hover: rgba(23, 31, 51, 0.75);
+  --glass-bg-strong: rgba(23, 31, 51, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-border-strong: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+
   --background: #0f111a; /* Base Dark — AGENTS.md §5.1 */
   --surface: #161926; /* Neutral — AGENTS.md §5.1 */
   --surface-dim: #12141e;
@@ -192,25 +207,25 @@
 /* ========= UTILITIES ========= */
 
 @utility glass {
-  background-color: rgba(23, 31, 51, 0.55);
+  background-color: var(--glass-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
 }
 
 @utility glass-hover {
   &:hover {
-    background-color: rgba(23, 31, 51, 0.75);
+    background-color: var(--glass-bg-hover);
     border-color: rgba(168, 85, 247, 0.35);
   }
 }
 
 @utility glass-strong {
-  background-color: rgba(23, 31, 51, 0.82);
+  background-color: var(--glass-bg-strong);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow);
 }
 
 @utility text-gradient {
