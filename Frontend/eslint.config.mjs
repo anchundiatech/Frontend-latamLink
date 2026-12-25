@@ -27,6 +27,22 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  {
+    // Privy vive en un solo lugar: el resto de la app usa useSession y los hooks
+    // de lib/wallet, así se puede sumar una red sin tocar pantallas.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/wallet/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@privy-io/*"], message: "Usá lib/wallet (useSession, useCuentaDePago…)." },
+          ],
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;
