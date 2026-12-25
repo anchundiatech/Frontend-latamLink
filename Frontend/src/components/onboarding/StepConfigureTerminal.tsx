@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCreateMerchant } from "@/lib/services/useCreateMerchant"
 import { esStellar } from "@/lib/config"
-import { useCuentaDePago } from "@/lib/services/useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 
 const paymentMethods = [
   { id: "usdc" as const, label: "USD Coin", icon: "$", desc: "Stable digital dollar" },
