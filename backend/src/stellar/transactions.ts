@@ -136,7 +136,7 @@ export function esPagoRepartido(tx: Transaction, pago: PagoRepartido): boolean {
 
 export function parseTransaction(xdr: string): Transaction {
   const tx = TransactionBuilder.fromXDR(xdr, NETWORK_PASSPHRASE);
-  if (!(tx instanceof Transaction)) throw new Error("Se esperaba una transacción simple");
+  if (!(tx instanceof Transaction)) throw new Error("Expected a simple transaction");
   return tx;
 }
 

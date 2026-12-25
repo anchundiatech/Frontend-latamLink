@@ -63,19 +63,19 @@ export const GET = soloSolana(async (request: Request) => {
 export const POST = soloSolana(async (request: Request) => {
   const query = parseQuery(request)
   if (!query.success) {
-    return NextResponse.json({ error: "Cobro inválido o incompleto" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid or incomplete charge" }, { status: 400 })
   }
 
   let body: unknown
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   const parsedBody = bodySchema.safeParse(body)
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Falta la cuenta del pagador" }, { status: 400 })
+    return NextResponse.json({ error: "Missing payer account" }, { status: 400 })
   }
 
   try {
@@ -92,7 +92,7 @@ export const POST = soloSolana(async (request: Request) => {
 
     return NextResponse.json({
       transaction: built.transaction,
-      message: `${withProduct(query.data.label ?? "LatamLink Pay", query.data.product)} — pago sin comisión de red`,
+      message: `${withProduct(query.data.label ?? "LatamLink Pay", query.data.product)} — payment with no network fee`,
     })
   } catch (error) {
     const status = error instanceof RelayerError ? error.status : 500

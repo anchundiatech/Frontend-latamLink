@@ -11,15 +11,15 @@ export class StellarError extends Error {
 
 /** Traduce los códigos de la red a algo que una persona pueda resolver. */
 export function mensajeDeRechazo(codigos: string[]): string {
-  if (codigos.includes("tx_bad_seq")) return "Hubo otra operación al mismo tiempo. Probá de nuevo.";
-  if (codigos.includes("tx_too_late")) return "La operación venció. Probá de nuevo.";
-  if (codigos.includes("op_underfunded")) return "Saldo insuficiente";
+  if (codigos.includes("tx_bad_seq")) return "Another operation ran at the same time. Please try again.";
+  if (codigos.includes("tx_too_late")) return "The operation expired. Please try again.";
+  if (codigos.includes("op_underfunded")) return "Insufficient balance";
   if (codigos.includes("tx_insufficient_balance")) {
-    return "A esa cuenta no le alcanza el XLM para la comisión de red";
+    return "That account does not have enough XLM for the network fee";
   }
-  if (codigos.includes("tx_bad_auth")) return "La firma no corresponde a esa cuenta";
+  if (codigos.includes("tx_bad_auth")) return "The signature does not match that account";
   if (codigos.includes("op_no_trust") || codigos.includes("op_no_destination")) {
-    return "La cuenta de destino no puede recibir USDC en Stellar";
+    return "The destination account cannot receive USDC on Stellar";
   }
-  return "La red rechazó la operación";
+  return "The network rejected the operation";
 }

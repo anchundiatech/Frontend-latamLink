@@ -73,7 +73,7 @@ function useSolanaMerchantSync() {
       }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        throw new Error(body.error ?? "No se pudo cargar el comercio")
+        throw new Error(body.error ?? "Could not load the business")
       }
 
       const owner = (await res.json()) as ApiOwner
@@ -89,7 +89,7 @@ function useSolanaMerchantSync() {
         .map((d) => ({
           id: d.id,
           address: d.destinationPubkey,
-          label: d.description ?? `Destino ${d.positionIndex + 1}`,
+          label: d.description ?? `Destination ${d.positionIndex + 1}`,
           percentage: d.percentage,
         }))
 

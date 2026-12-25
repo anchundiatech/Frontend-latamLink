@@ -77,7 +77,7 @@ export const useTxStore = create<TxStore>((set, get) => ({
         if (transactions) set({ transactions, lastFetched: now })
       } catch (err) {
         // Un fallo de red no debe romper el panel: se conserva lo último leído.
-        console.error("No se pudo actualizar el historial de pagos:", err)
+        console.error("Could not refresh the payment history:", err)
       } finally {
         set({ loading: false })
         inFlight = null

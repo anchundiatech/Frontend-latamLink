@@ -43,19 +43,19 @@ export const POST = conSesion(async (request, sesion) => {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   const parsed = createMerchantBodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: "Datos de comercio inválidos o incompletos" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid or incomplete merchant data" }, { status: 400 })
   }
   const input = parsed.data
   exigirWalletPropia(sesion, input.ownerPubkey)
 
   if (input.destinations.length !== input.percentages.length) {
     return NextResponse.json(
-      { error: "destinations y percentages deben tener la misma longitud" },
+      { error: "destinations and percentages must have the same length" },
       { status: 400 }
     )
   }
@@ -131,7 +131,7 @@ export const POST = conSesion(async (request, sesion) => {
     response.merchantDbId = merchant.id
     response.terminalDbId = terminal.id
   } catch (error) {
-    response.warning = `El comercio se creó on-chain, pero no se pudo guardar en la base: ${(error as Error).message}`
+    response.warning = `The business was created on-chain, but it could not be saved to the database: ${(error as Error).message}`
   }
 
   return NextResponse.json(response)
@@ -145,7 +145,7 @@ export const GET = conSesion(async (request, sesion) => {
   const params = new URL(request.url).searchParams
   const parsed = ownerQuerySchema.safeParse({ owner: params.get("owner") ?? "" })
   if (!parsed.success) {
-    return NextResponse.json({ error: "Falta el parámetro owner" }, { status: 400 })
+    return NextResponse.json({ error: "Missing owner parameter" }, { status: 400 })
   }
   exigirWalletPropia(sesion, parsed.data.owner)
 

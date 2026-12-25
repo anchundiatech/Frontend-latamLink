@@ -50,11 +50,11 @@ export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantF
     const posBps = Math.round(parseFloat(posFee) * 100)
 
     if (!Number.isFinite(platformBps) || platformBps < 0 || platformBps > 10_000) {
-      toast.error("La comisión de plataforma debe estar entre 0% y 100%")
+      toast.error("The platform fee must be between 0% and 100%")
       return
     }
     if (!Number.isFinite(posBps) || posBps < 0 || posBps > 10_000) {
-      toast.error("La comisión de POS debe estar entre 0% y 100%")
+      toast.error("The POS fee must be between 0% and 100%")
       return
     }
 

@@ -1,17 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import { SIN_FILTROS } from "@/components/transactions/filtros"
+import { NO_FILTERS } from "@/components/transactions/filters"
 import { TransactionFilters } from "@/components/transactions/TransactionFilters"
 import { TransactionTable } from "@/components/transactions/TransactionTable"
 
 export default function TransactionsPage() {
-  const [filtros, setFiltros] = useState(SIN_FILTROS)
+  const [filters, setFilters] = useState(NO_FILTERS)
   return (
     <div>
       <div className="space-y-4">
-        <TransactionFilters filtros={filtros} onChange={setFiltros} />
-        <TransactionTable filtros={filtros} />
+        <TransactionFilters filters={filters} onChange={setFilters} />
+        <TransactionTable filters={filters} />
       </div>
     </div>
   )

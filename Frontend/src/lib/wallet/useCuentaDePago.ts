@@ -38,9 +38,9 @@ function useCuentaSolana(): string | null {
 }
 
 /** En Stellar la cuenta existe recién cuando se activa, y la informa el servicio. */
-function useCuentaGuardada(): string | null {
+function useStoredAccount(): string | null {
   return useMerchantStore((s) => s.walletAddress) || null
 }
 
-// Sin App ID no hay proveedor de Privy y sus hooks de Solana lanzan.
-export const useCuentaDePago = esStellar || !config.privyAppId ? useCuentaGuardada : useCuentaSolana
+// Without an App ID there is no Privy provider and its Solana hooks throw.
+export const useCuentaDePago = esStellar || !config.privyAppId ? useStoredAccount : useCuentaSolana

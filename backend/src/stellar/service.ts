@@ -41,7 +41,7 @@ const esDuplicado = (err: unknown) => (err as { code?: string }).code === "P2002
 
 async function comercioActivo(userId: string): Promise<StellarMerchant & { address: string }> {
   const merchant = await prisma.stellarMerchant.findUnique({ where: { privyUserId: userId } });
-  if (!merchant?.address) throw new StellarError(409, "Tu cuenta todavía no está activada");
+  if (!merchant?.address) throw new StellarError(409, "Your account is not active yet");
   return { ...merchant, address: merchant.address };
 }
 
@@ -130,11 +130,11 @@ export async function startActivation(userId: string, input: { address: string; 
     create: { privyUserId: userId, name: input.name },
     update: {},
   });
-  if (merchant.address) throw new StellarError(409, "Tu cuenta ya está activada");
+  if (merchant.address) throw new StellarError(409, "Your account is already active");
 
   const platform = platformKeypair();
   if (input.address === platform.publicKey()) {
-    throw new StellarError(422, "Esa cuenta no se puede usar");
+    throw new StellarError(422, "That account cannot be used");
   }
 
   const cuenta = await getAccount(input.address);
@@ -152,10 +152,10 @@ export async function startActivation(userId: string, input: { address: string; 
       },
     });
     if (usadas >= DAILY_ACTIVATIONS_CAP) {
-      throw new StellarError(503, "Llegamos al máximo de activaciones por hoy. Probá mañana.");
+      throw new StellarError(503, "We've reached today's activation limit. Please try again tomorrow.");
     }
     const origen = await getAccount(platform.publicKey());
-    if (!origen) throw new Error("La cuenta de la plataforma no existe en la red");
+    if (!origen) throw new Error("The platform account does not exist on the network");
     tx = buildActivation(origen.account, input.address, { createAccount: cuenta === null });
   }
 
@@ -179,7 +179,7 @@ export async function startPayout(
 ) {
   const merchant = await comercioActivo(userId);
   if (input.destination === merchant.address) {
-    throw new StellarError(422, "El destino no puede ser tu propia cuenta");
+    throw new StellarError(422, "The destination cannot be your own account");
   }
 
   const retiros = await prisma.stellarIntent.count({
@@ -191,7 +191,7 @@ export async function startPayout(
     },
   });
   if (retiros >= DAILY_PAYOUTS_PER_MERCHANT) {
-    throw new StellarError(429, "Llegaste al máximo de retiros por hoy");
+    throw new StellarError(429, "You've reached today's withdrawal limit");
   }
 
   const [origen, destino] = await Promise.all([
@@ -200,17 +200,17 @@ export async function startPayout(
   ]);
   const saldo = origen?.usdc ?? 0n;
   if (!origen || saldo < input.amount) {
-    throw new StellarError(422, `Saldo insuficiente: tenés ${formatAmount(saldo)} USDC`);
+    throw new StellarError(422, `Insufficient balance: you have ${formatAmount(saldo)} USDC`);
   }
   if (!destino || destino.usdc === null) {
-    throw new StellarError(422, "La cuenta de destino no puede recibir USDC en Stellar");
+    throw new StellarError(422, "The destination account cannot receive USDC on Stellar");
   }
   if (destino.memoRequired && !input.memo) {
-    throw new StellarError(422, "Ese destino exige un memo: sin él, el dinero se puede perder");
+    throw new StellarError(422, "That destination requires a memo: without it, the money could be lost");
   }
 
   const { neto, comision } = splitFee(input.amount, PLATFORM_FEE_BPS);
-  if (neto <= 0n) throw new StellarError(422, "El monto es demasiado chico para retirar");
+  if (neto <= 0n) throw new StellarError(422, "The amount is too small to withdraw");
 
   const tx = buildPayout(origen.account, {
     destination: input.destination,
@@ -240,7 +240,7 @@ async function buscarIntent(userId: string, id: string): Promise<StellarIntent> 
   const intent = await prisma.stellarIntent.findFirst({
     where: { id, merchant: { privyUserId: userId } },
   });
-  if (!intent) throw new StellarError(404, "No encontramos esa operación");
+  if (!intent) throw new StellarError(404, "We couldn't find that operation");
   return intent;
 }
 
@@ -257,7 +257,7 @@ async function confirmar(intent: StellarIntent): Promise<StellarIntent> {
     });
   } catch (err) {
     if (!esDuplicado(err)) throw err;
-    return fallar(intent, "Esa cuenta ya pertenece a otro comercio");
+    return fallar(intent, "That account already belongs to another business");
   }
 }
 
@@ -280,14 +280,14 @@ export async function submitIntent(userId: string, id: string, signature: string
   // Repetir el envío no repite la operación: se devuelve cómo terminó.
   if (intent.status !== "BUILT") return refreshIntent(userId, id);
   if (intent.expiresAt <= new Date()) {
-    throw new StellarError(409, "La operación venció. Probá de nuevo.");
+    throw new StellarError(409, "The operation expired. Please try again.");
   }
 
   const tx = parseTransaction(intent.xdr);
   try {
     attachSignature(tx, intent.address, signature);
   } catch {
-    throw new StellarError(422, "La firma no corresponde a tu cuenta");
+    throw new StellarError(422, "The signature does not match your account");
   }
 
   const platform = platformKeypair();
@@ -311,7 +311,7 @@ export async function submitIntent(userId: string, id: string, signature: string
     if (count === 0) return refreshIntent(userId, id);
   } catch (err) {
     if (!esDuplicado(err)) throw err;
-    return vistaIntent(await fallar(intent, "Ese retiro ya se había enviado"));
+    return vistaIntent(await fallar(intent, "That withdrawal was already sent"));
   }
 
   const enviado: StellarIntent = { ...intent, status: "SUBMITTED", txHash };
@@ -327,10 +327,10 @@ export async function refreshIntent(userId: string, id: string) {
 
   const enRed = await findTransaction(intent.txHash);
   if (enRed === "exitosa") return vistaIntent(await confirmar(intent));
-  if (enRed === "fallida") return vistaIntent(await fallar(intent, "La red rechazó la operación"));
+  if (enRed === "fallida") return vistaIntent(await fallar(intent, "The network rejected the operation"));
   // Solo se da por perdida cuando ya venció y la red no puede aceptarla.
   if (Date.now() > intent.expiresAt.getTime() + 60_000) {
-    return vistaIntent(await fallar(intent, "La operación no llegó a la red. Probá de nuevo."));
+    return vistaIntent(await fallar(intent, "The operation did not reach the network. Please try again."));
   }
   return vistaIntent(intent);
 }
@@ -374,7 +374,7 @@ export async function createCharge(userId: string, input: { amount: bigint; conc
     ? repartir(input.amount, destinos, merchant.address, PLATFORM_FEE_BPS)
     : { envios: [], comision: 0n };
   if (envios.some((e) => e.amount <= 0n)) {
-    throw new StellarError(422, "El monto es demasiado chico para repartirlo");
+    throw new StellarError(422, "The amount is too small to split");
   }
   if (conReparto) await exigirDestinosListos(destinos);
 
@@ -404,7 +404,7 @@ export async function getCharge(userId: string, id: string) {
     where: { id, merchant: { privyUserId: userId } },
     include: { payments: true },
   });
-  if (!cobro) throw new StellarError(404, "No encontramos ese cobro");
+  if (!cobro) throw new StellarError(404, "We couldn't find that charge");
   if (cobro.status === "PAID") return vistaCobro(cobro);
   if (cobro.splits) {
     await resolverPagoEnviado(cobro);

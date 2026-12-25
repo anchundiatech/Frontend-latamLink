@@ -58,7 +58,7 @@ export function useStellarPay(): Cobro {
         setSplit(detalleDelReparto(cobro))
         return { reference: cobro.id, paymentUrl, error: null }
       } catch (err) {
-        console.error("No se pudo crear el cobro:", err)
+        console.error("Could not create the charge:", err)
         return { reference: null, paymentUrl: null, error: "config_unavailable" }
       }
     },

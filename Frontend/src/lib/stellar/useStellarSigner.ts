@@ -37,7 +37,7 @@ export function useStellarSigner() {
         actual = await stellarApi.intent(intent.id).catch(() => actual)
       }
       if (actual.status === "FAILED") {
-        throw new Error(actual.error ?? "La red rechazó la operación. Probá de nuevo.")
+        throw new Error(actual.error ?? "The network rejected the operation. Please try again.")
       }
       return actual
     },

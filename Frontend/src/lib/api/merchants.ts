@@ -21,7 +21,7 @@ export async function updateMerchantConfig(
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new Error(data?.error || "No se pudo actualizar la configuración del comercio")
+    throw new Error(data?.error || "Could not update the business configuration")
   }
   return data
 }

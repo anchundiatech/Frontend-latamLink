@@ -70,7 +70,7 @@ export interface PagoArmado {
 
 async function llamar<T>(ruta: string, body?: unknown): Promise<T> {
   const token = await getSessionToken()
-  if (!token) throw new Error("Tu sesión expiró. Volvé a iniciar sesión.")
+  if (!token) throw new Error("Your session has expired. Please sign in again.")
   return pedir<T>(ruta, body, { Authorization: `Bearer ${token}` })
 }
 
@@ -90,10 +90,10 @@ async function pedir<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error("No se pudo contactar con el servicio de pagos. Probá de nuevo.")
+    throw new Error("We couldn't reach the payment service. Please try again.")
   }
   const datos = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(datos.error ?? "No pudimos completar la operación. Probá de nuevo.")
+  if (!res.ok) throw new Error(datos.error ?? "We couldn't complete the operation. Please try again.")
   return datos as T
 }
 

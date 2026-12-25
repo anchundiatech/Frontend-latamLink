@@ -20,12 +20,12 @@ export const POST = conSesion(async (request, sesion) => {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: "Datos de confirmación inválidos o incompletos" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid or incomplete confirmation data" }, { status: 400 })
   }
 
   exigirWalletPropia(sesion, parsed.data.ownerPubkey)

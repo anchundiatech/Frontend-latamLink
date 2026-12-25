@@ -20,7 +20,7 @@ export const GET = conSesion(async (request, sesion) => {
     limit: params.get("limit") ?? undefined,
   })
   if (!parsed.success) {
-    return NextResponse.json({ error: "Falta el parámetro merchantId" }, { status: 400 })
+    return NextResponse.json({ error: "Missing merchantId parameter" }, { status: 400 })
   }
 
   await exigirComercioPropio(sesion, (m) => m.id === parsed.data.merchantId)

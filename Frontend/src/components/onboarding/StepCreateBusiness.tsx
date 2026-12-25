@@ -110,7 +110,7 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className="w-full bg-surface-container-low border border-white/10 rounded-default pl-10 pr-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-all disabled:opacity-60"
-              placeholder="Mi Tienda"
+              placeholder="My Store"
               required
             />
           </div>

@@ -95,10 +95,10 @@ describe("Checkout", () => {
   })
 
   it("explica por qué no se puede pagar con esa cuenta", async () => {
-    m.armar.mockRejectedValue(new Error("Saldo insuficiente"))
+    m.armar.mockRejectedValue(new Error("Insufficient balance"))
     const user = userEvent.setup()
     render(<LanguageProvider><Checkout id="c1" /></LanguageProvider>)
     await user.click(await screen.findByRole("button", { name: /pay with albedo/i }))
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Saldo insuficiente"))
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Insufficient balance"))
   })
 })

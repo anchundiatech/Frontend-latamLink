@@ -16,12 +16,12 @@ export const POST = conSesion(async (request) => {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: "Falta la transacción firmada" }, { status: 400 })
+    return NextResponse.json({ error: "Missing signed transaction" }, { status: 400 })
   }
 
   try {

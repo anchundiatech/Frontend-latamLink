@@ -46,7 +46,7 @@ export interface MerchantState {
 
 const initialState = {
   userId: "",
-  name: "Mi Tienda",
+  name: "My Store",
   email: "",
   terminalId: "POS-001",
   paymentToken: "usdc" as const,

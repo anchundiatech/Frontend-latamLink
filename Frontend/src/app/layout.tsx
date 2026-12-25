@@ -4,7 +4,7 @@ import Script from "next/script"
 
 import { PrivyProvider } from "@/lib/wallet/PrivyProvider"
 import { esStellar } from "@/lib/config"
-import { DespertarServicio } from "@/lib/stellar/DespertarServicio"
+import { WakeService } from "@/lib/stellar/WakeService"
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider"
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration"
 
@@ -85,7 +85,7 @@ export default function RootLayout({
       <body className="min-h-full bg-background text-text-primary font-body">
 
         <ServiceWorkerRegistration />
-        <DespertarServicio />
+        <WakeService />
 
         <PrivyProvider>
 

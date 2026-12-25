@@ -39,7 +39,7 @@ async function callCatalog<T>({
   const key = asRelayer ? RELAYER_API_KEY : API_KEY || RELAYER_API_KEY
   if (!key) {
     throw new CatalogError(
-      "Falta configurar API_KEY (y RELAYER_API_KEY) para hablar con la API de catálogo",
+      "API_KEY (and RELAYER_API_KEY) must be set to reach the catalog API",
       503
     )
   }
@@ -58,7 +58,7 @@ async function callCatalog<T>({
     })
   } catch (error) {
     throw new CatalogError(
-      `No se pudo contactar con la base de datos: ${(error as Error).message}`,
+      `Could not reach the database: ${(error as Error).message}`,
       503
     )
   } finally {
@@ -70,7 +70,7 @@ async function callCatalog<T>({
 
   if (!response.ok) {
     const message =
-      typeof payload.message === "string" ? payload.message : "La base de datos rechazó la operación"
+      typeof payload.message === "string" ? payload.message : "The database rejected the operation"
     throw new CatalogError(message, response.status)
   }
 

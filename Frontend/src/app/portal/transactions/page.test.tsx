@@ -21,7 +21,7 @@ vi.mock("@/lib/services/useTransactions", () => ({
   }),
 }))
 
-it("los filtros cambian lo que muestra la tabla", async () => {
+it("the filters change what the table shows", async () => {
   const user = userEvent.setup()
   render(<TransactionsPage />)
   expect(screen.getByText("2.50 USDC")).toBeInTheDocument()

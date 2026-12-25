@@ -2,14 +2,14 @@
 
 import { esStellar } from "@/lib/config"
 import { Calendar, Filter } from "lucide-react"
-import type { Filtros } from "./filtros"
+import type { Filters } from "./filters"
 
 export function TransactionFilters({
-  filtros,
+  filters,
   onChange,
 }: {
-  filtros: Filtros
-  onChange: (filtros: Filtros) => void
+  filters: Filters
+  onChange: (filters: Filters) => void
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -17,8 +17,8 @@ export function TransactionFilters({
         <Calendar className="w-3.5 h-3.5 text-on-surface-variant" />
         <select
           aria-label="Date range"
-          value={filtros.dias}
-          onChange={(e) => onChange({ ...filtros, dias: Number(e.target.value) })}
+          value={filters.days}
+          onChange={(e) => onChange({ ...filters, days: Number(e.target.value) })}
           className="bg-transparent text-xs text-on-surface font-heading focus:outline-none cursor-pointer"
         >
           <option value={0}>All time</option>
@@ -31,11 +31,11 @@ export function TransactionFilters({
         <Filter className="w-3.5 h-3.5 text-on-surface-variant" />
         <select
           aria-label="Token"
-          value={filtros.token}
-          onChange={(e) => onChange({ ...filtros, token: e.target.value as Filtros["token"] })}
+          value={filters.token}
+          onChange={(e) => onChange({ ...filters, token: e.target.value as Filters["token"] })}
           className="bg-transparent text-xs text-on-surface font-heading focus:outline-none cursor-pointer"
         >
-          <option value="todos">All tokens</option>
+          <option value="all">All tokens</option>
           <option value="USDC">USDC</option>
           {!esStellar && <option value="SOL">SOL</option>}
         </select>
@@ -44,11 +44,11 @@ export function TransactionFilters({
         <Filter className="w-3.5 h-3.5 text-on-surface-variant" />
         <select
           aria-label="Status"
-          value={filtros.estado}
-          onChange={(e) => onChange({ ...filtros, estado: e.target.value as Filtros["estado"] })}
+          value={filters.status}
+          onChange={(e) => onChange({ ...filters, status: e.target.value as Filters["status"] })}
           className="bg-transparent text-xs text-on-surface font-heading focus:outline-none cursor-pointer"
         >
-          <option value="todos">All status</option>
+          <option value="all">All status</option>
           <option value="confirmed">Completed</option>
           <option value="pending">Processing</option>
           <option value="failed">Failed</option>

@@ -44,13 +44,13 @@ function usePrivyLogin() {
   return { login, loggingIn }
 }
 
-// Sin App ID no hay proveedor y `useLogin` lanza: cortaba el build entero.
-function useSinLogin() {
+// Without an App ID there is no provider and `useLogin` throws, which broke the whole build.
+function useNoLogin() {
   return { login: () => {}, loggingIn: false }
 }
 
 /** Abre el login. `loggingIn` vuelve a false si el usuario cierra la ventana. */
-export const useSessionLogin = config.privyAppId ? usePrivyLogin : useSinLogin
+export const useSessionLogin = config.privyAppId ? usePrivyLogin : useNoLogin
 
 /** Token de la sesión, para que un servidor compruebe quién llama. */
 export const getSessionToken = (): Promise<string | null> => getAccessToken()

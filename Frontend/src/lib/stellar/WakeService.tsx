@@ -4,11 +4,11 @@ import { useEffect } from "react"
 import { config, esStellar } from "@/lib/config"
 
 /**
- * El plan gratuito de Render duerme el servicio y la primera respuesta tarda casi
- * un minuto. Se lo despierta al abrir la app, mientras la persona lee o inicia
- * sesión, para que no espere después.
+ * Render's free plan puts the service to sleep, and the first response can take
+ * close to a minute. Waking it as soon as the app opens, while the person reads
+ * or signs in, spares them that wait later.
  */
-export function DespertarServicio() {
+export function WakeService() {
   useEffect(() => {
     if (esStellar) fetch(`${config.stellarApiUrl}/health`, { mode: "no-cors" }).catch(() => {})
   }, [])

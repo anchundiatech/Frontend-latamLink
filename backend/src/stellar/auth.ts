@@ -15,12 +15,12 @@ export function requireSession(appId: string, keys?: JWTVerifyGetKey): RequestHa
   const getKey = keys ?? (appId ? privyKeys(appId) : null);
   return async (req, res, next) => {
     if (!appId || !getKey) {
-      res.status(503).json({ error: "Servicio deshabilitado: falta configurar PRIVY_APP_ID" });
+      res.status(503).json({ error: "Service disabled: PRIVY_APP_ID is not set" });
       return;
     }
     const token = /^Bearer (.+)$/.exec(req.header("Authorization") ?? "")?.[1];
     if (!token) {
-      res.status(401).json({ error: "Falta iniciar sesión" });
+      res.status(401).json({ error: "You need to sign in" });
       return;
     }
     try {
@@ -32,8 +32,8 @@ export function requireSession(appId: string, keys?: JWTVerifyGetKey): RequestHa
       });
       res.locals.userId = payload.sub;
     } catch (err) {
-      console.warn("[stellar] sesión rechazada:", (err as Error).message);
-      res.status(401).json({ error: "La sesión no es válida o expiró" });
+      console.warn("[stellar] session rejected:", (err as Error).message);
+      res.status(401).json({ error: "Your session is invalid or has expired" });
       return;
     }
     next();

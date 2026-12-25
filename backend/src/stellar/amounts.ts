@@ -6,10 +6,10 @@ const MAX_INT64 = 9_223_372_036_854_775_807n;
 
 export function parseAmount(texto: string): bigint {
   const partes = /^(\d{1,12})(?:\.(\d{1,7}))?$/.exec(texto);
-  if (!partes) throw new Error("Monto inválido: se esperaba un número con hasta 7 decimales");
+  if (!partes) throw new Error("Invalid amount: expected a number with up to 7 decimals");
   const valor = BigInt(partes[1]!) * UNIDAD + BigInt((partes[2] ?? "").padEnd(DECIMALES, "0"));
-  if (valor <= 0n) throw new Error("El monto debe ser mayor que cero");
-  if (valor > MAX_INT64) throw new Error("El monto es demasiado grande");
+  if (valor <= 0n) throw new Error("The amount must be greater than zero");
+  if (valor > MAX_INT64) throw new Error("The amount is too large");
   return valor;
 }
 
