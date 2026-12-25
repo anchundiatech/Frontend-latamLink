@@ -5,6 +5,8 @@ import { Save } from "lucide-react"
 import { toast } from "sonner"
 import { WalletSettings } from "@/components/settings/WalletSettings"
 import { RetiroSettings } from "@/components/settings/RetiroSettings"
+import { RetiroStellar } from "@/components/settings/RetiroStellar"
+import { esStellar } from "@/lib/config"
 import { TokenSettings } from "@/components/settings/TokenSettings"
 import { TreasurySettings } from "@/components/settings/TreasurySettings"
 import { TerminalSettings } from "@/components/settings/TerminalSettings"
@@ -24,10 +26,16 @@ export default function SettingsPage() {
           className="space-y-4"
         >
           <WalletSettings />
-          <ComingSoonOverlay>
-            <RetiroSettings />
-          </ComingSoonOverlay>
-          <TokenSettings />
+          {esStellar ? (
+            <RetiroStellar />
+          ) : (
+            <>
+              <ComingSoonOverlay>
+                <RetiroSettings />
+              </ComingSoonOverlay>
+              <TokenSettings />
+            </>
+          )}
         </motion.div>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -36,7 +44,7 @@ export default function SettingsPage() {
           className="space-y-4"
         >
           <TerminalSettings />
-          <TreasurySettings />
+          {!esStellar && <TreasurySettings />}
         </motion.div>
       </div>
 

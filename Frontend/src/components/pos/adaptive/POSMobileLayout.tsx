@@ -66,7 +66,8 @@ export function POSMobileLayout({ controller, onBack }: POSMobileLayoutProps) {
                 amount={c.amount}
                 token={c.token}
                 cryptoAmount={c.cryptoAmount}
-                solanaPayUrl={c.solanaPayUrl}
+                missingAmount={c.missingAmount}
+                paymentUrl={c.paymentUrl}
                 recipientAddress={c.recipientAddress}
               />
               <div className="mt-6 p-4 glass rounded-xl text-center space-y-3">

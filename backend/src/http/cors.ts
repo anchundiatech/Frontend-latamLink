@@ -14,7 +14,7 @@ export function cors(allowedOrigins: string[]): RequestHandler {
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     // X-PAYMENT / X-PAYMENT-RESPONSE son las cabeceras del protocolo x402: sin
     // declararlas, ningún cliente x402 de navegador puede pagar.
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Api-Key, X-PAYMENT");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Key, X-PAYMENT");
     res.setHeader("Access-Control-Expose-Headers", "X-PAYMENT-RESPONSE, Retry-After");
     res.setHeader("Access-Control-Max-Age", "86400");
 

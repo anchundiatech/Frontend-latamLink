@@ -182,6 +182,17 @@ formato/validación (`AmountDisplay`, `POSKeypad`, `TokenSelector`,
 `PaymentStatus`, etc.). Si un cambio toca montos, fees, split o el flujo del
 relayer, el PR debe incluir tests nuevos o actualizados — no es opcional.
 
+## Cobrar en Stellar (testnet)
+
+Con `NEXT_PUBLIC_PAYMENT_NETWORK=stellar`, las mismas pantallas cobran en USDC
+sobre Stellar. Hace falta el servicio de `backend/` (`pnpm run dev:stellar`) con
+el mismo App ID de Privy, y `NEXT_PUBLIC_STELLAR_API_URL` apuntando a él.
+
+- `src/lib/config.ts` elige la red una sola vez (`esStellar`).
+- `src/lib/stellar/` implementa los mismos hooks que la versión de Solana; las
+  pantallas no saben sobre qué red cobran.
+- El navegador nunca informa un pago: pregunta y el servicio lee la red.
+
 ## Paleta y diseño
 
 La UI sigue un sistema de tokens fijo (fondo oscuro + acentos Solana/éxito/

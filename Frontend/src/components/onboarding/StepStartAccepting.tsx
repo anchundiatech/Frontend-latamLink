@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import { Check, ArrowRight, PartyPopper } from "lucide-react"
 import Link from "next/link"
+import { esStellar } from "@/lib/config"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
 export function StepStartAccepting() {
@@ -79,7 +80,9 @@ export function StepStartAccepting() {
             {[
               { label: "Terminal", value: "Active" },
               { label: "QR Code", value: "Generated" },
-              { label: "Split Routing", value: "Configured" },
+              esStellar
+                ? { label: "Network fees", value: "Covered for you" }
+                : { label: "Split Routing", value: "Configured" },
               { label: "Ready for", value: "Digital Payments" },
             ].map((item) => (
               <div key={item.label}>

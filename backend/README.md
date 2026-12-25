@@ -64,6 +64,41 @@ pnpm run typecheck
 
 Gestor de paquetes: **pnpm siempre** (vía corepack), nunca npm.
 
+## Servicio Stellar (testnet)
+
+Proceso aparte (`src/stellarServer.ts`, módulo `src/stellar/`): cobros en USDC
+sobre Stellar sin contrato. No usa las claves ni las tablas de Solana. Necesita
+Node 22.12 o superior.
+
+```bash
+pnpm run setup:stellar   # crea y fondea la cuenta de la plataforma
+pnpm exec prisma migrate deploy
+pnpm run dev:stellar     # :3003
+pnpm run e2e:stellar     # recorrido completo contra testnet
+```
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/stellar/config` | Red, activo y comisión (público) |
+| GET | `/stellar/me` | Estado de la cuenta y saldo |
+| POST | `/stellar/activation` | Arma la activación: `{address, name}` |
+| POST | `/stellar/charges` | Crea un cobro: `{amount, concept?}`; devuelve `uri` para el QR |
+| GET | `/stellar/charges/:id` | Estado del cobro, releyendo la red |
+| POST | `/stellar/payouts` | Arma un retiro: `{destination, amount, memo?}` |
+| POST | `/stellar/intents/:id/submit` | Envía lo armado: `{signature}` |
+| GET | `/stellar/intents/:id` | Cómo terminó una activación o un retiro |
+
+`GET /stellar/charges` y `GET /stellar/payouts` devuelven el historial. Salvo
+`config`, todas exigen `Authorization: Bearer <access token de Privy>`.
+
+- **El servidor arma la transacción y el cliente devuelve solo la firma** de
+  `hashToSign` (Ed25519, 64 bytes en hex): nadie puede cambiar lo que la
+  plataforma patrocina.
+- **Los montos son texto decimal** (`"2.5"`). Stellar usa 7 decimales, no 6.
+- **Si un envío queda en `SUBMITTED`**, la red no respondió a tiempo: hay que
+  consultar el intent, nunca armar otro.
+- La comisión de la plataforma se cobra al retirar.
+
 ## Notas
 
 - En devnet se usa un mint SPL propio de 6 decimales (minteable a voluntad) en

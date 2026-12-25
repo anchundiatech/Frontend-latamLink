@@ -2,7 +2,7 @@
 
 import { PrivyProvider as Privy } from "@privy-io/react-auth";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
-import { config } from "@/lib/config";
+import { config, esStellar } from "@/lib/config";
 
 const solanaChain =
   config.cluster === "mainnet"
@@ -43,7 +43,8 @@ export function PrivyProvider({ children }: { children: React.ReactNode }) {
         appearance: { theme: "dark" },
         embeddedWallets: {
           solana: {
-            createOnLogin: "all-users",
+            // En Stellar la cuenta se crea al activar el comercio.
+            createOnLogin: esStellar ? "off" : "all-users",
           },
         },
         solana: {

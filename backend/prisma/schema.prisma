@@ -143,3 +143,104 @@ model X402ReceiptLog {
   @@index([transaction])
   @@map("x402_receipt_log")
 }
+
+// ── Stellar ──
+// Tablas propias, sin campos de Solana. La identidad es el usuario de Privy y
+// no una dirección. Los montos están en unidades mínimas de 7 decimales.
+
+model StellarMerchant {
+  id          String   @id @default(uuid())
+  privyUserId String   @unique @map("privy_user_id")
+  name        String
+  // Null hasta que el usuario demuestra con una firma que la cuenta es suya:
+  // así nadie puede reservar la dirección de otro.
+  address     String?  @unique
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  charges StellarCharge[]
+  intents StellarIntent[]
+
+  @@map("stellar_merchant")
+}
+
+enum StellarChargeStatus {
+  PENDING
+  UNDERPAID
+  PAID
+}
+
+model StellarCharge {
+  id         String              @id @default(uuid())
+  merchantId String              @map("merchant_id")
+  address    String
+  amount     BigInt
+  received   BigInt              @default(0)
+  concept    String?
+  memo       String              @unique
+  // Hasta dónde se leyó el historial de la cuenta buscando este cobro.
+  cursor     String
+  status     StellarChargeStatus @default(PENDING)
+  createdAt  DateTime            @default(now()) @map("created_at")
+  paidAt     DateTime?           @map("paid_at")
+
+  merchant StellarMerchant  @relation(fields: [merchantId], references: [id])
+  payments StellarPayment[]
+
+  @@index([merchantId, createdAt])
+  @@map("stellar_charge")
+}
+
+model StellarPayment {
+  // ID de la operación en la red: impide contar dos veces el mismo pago.
+  operationId String   @id @map("operation_id")
+  chargeId    String   @map("charge_id")
+  txHash      String   @map("tx_hash")
+  payer       String
+  amount      BigInt
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  charge StellarCharge @relation(fields: [chargeId], references: [id])
+
+  @@index([chargeId])
+  @@map("stellar_payment")
+}
+
+enum StellarIntentKind {
+  ACTIVATION
+  OWNERSHIP
+  PAYOUT
+}
+
+enum StellarIntentStatus {
+  BUILT
+  SUBMITTED
+  CONFIRMED
+  FAILED
+}
+
+// Transacción armada por el servidor a la espera de la firma del usuario. El
+// cliente devuelve solo la firma, nunca la transacción.
+model StellarIntent {
+  id          String              @id @default(uuid())
+  merchantId  String              @map("merchant_id")
+  kind        StellarIntentKind
+  status      StellarIntentStatus @default(BUILT)
+  address     String
+  xdr         String
+  // Hash con el que se busca en la red (el del fee-bump en los retiros). Único:
+  // dos retiros iguales armados en el mismo segundo son la misma transacción, y
+  // sin esto el historial mostraría dos retiros cuando salió uno.
+  txHash      String?             @unique @map("tx_hash")
+  destination String?
+  amount      BigInt?
+  fee         BigInt?
+  error       String?
+  expiresAt   DateTime            @map("expires_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  merchant StellarMerchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId, createdAt])
+  @@index([kind, createdAt])
+  @@map("stellar_intent")
+}

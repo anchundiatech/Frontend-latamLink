@@ -4,6 +4,8 @@ import { useCallback } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
 import { useCuentaDePago } from "./useCuentaDePago"
+import { esStellar } from "@/lib/config"
+import { useStellarCreateMerchant } from "@/lib/stellar/useStellarMerchant"
 
 export interface CreatedMerchant {
   merchant: string
@@ -28,7 +30,7 @@ export interface CreatedMerchant {
  * Ahora lo crea el relayer con la wallet de la plataforma: las comisiones son
  * de la plataforma y el comercio no firma ni paga nada.
  */
-export function useCreateMerchant() {
+function useSolanaCreateMerchant() {
   // La cuenta de pago sale de la sesión: Privy la crea al entrar con Google y
   // el comerciante no conecta nada.
   const cuentaDePago = useCuentaDePago()
@@ -101,3 +103,5 @@ export function useCreateMerchant() {
 
   return { create }
 }
+
+export const useCreateMerchant = esStellar ? useStellarCreateMerchant : useSolanaCreateMerchant

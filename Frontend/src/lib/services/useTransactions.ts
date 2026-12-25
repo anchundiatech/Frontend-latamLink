@@ -3,8 +3,10 @@
 import { useEffect, useCallback } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
+import { esStellar } from "@/lib/config"
+import { useStellarTransactions } from "@/lib/stellar/useStellarTransactions"
 
-export function useTransactions() {
+function useSolanaTransactions() {
   const { merchantDbId, terminalId } = useMerchantStore()
   const transactions = useTxStore((s) => s.transactions)
   const loading = useTxStore((s) => s.loading)
@@ -22,3 +24,5 @@ export function useTransactions() {
 
   return { transactions, loading, refresh }
 }
+
+export const useTransactions = esStellar ? useStellarTransactions : useSolanaTransactions

@@ -1,0 +1,112 @@
+import { randomBytes } from "node:crypto";
+import {
+  Account,
+  BASE_FEE,
+  type FeeBumpTransaction,
+  type Keypair,
+  Memo,
+  Operation,
+  Transaction,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
+import { NETWORK_PASSPHRASE, USDC } from "./config.js";
+import { formatAmount } from "./amounts.js";
+
+/** Vida de una transacción armada: alcanza para firmar y acota los reintentos. */
+export const TX_TIMEOUT_S = 180;
+// Máximo por operación; la red cobra lo que corresponda, normalmente el mínimo.
+const MAX_FEE = "10000";
+
+function builder(source: Account, fee: string): TransactionBuilder {
+  return new TransactionBuilder(source, { fee, networkPassphrase: NETWORK_PASSPHRASE });
+}
+
+/**
+ * Deja una cuenta lista para cobrar USDC sin que el comerciante tenga XLM: la
+ * plataforma patrocina las reservas. Requiere la firma de ambos.
+ */
+export function buildActivation(
+  platform: Account,
+  address: string,
+  opts: { createAccount: boolean },
+): Transaction {
+  const tx = builder(platform, MAX_FEE).addOperation(
+    Operation.beginSponsoringFutureReserves({ sponsoredId: address }),
+  );
+  if (opts.createAccount) {
+    tx.addOperation(Operation.createAccount({ destination: address, startingBalance: "0" }));
+  }
+  return tx
+    .addOperation(Operation.changeTrust({ asset: USDC, source: address }))
+    .addOperation(Operation.endSponsoringFutureReserves({ source: address }))
+    .setTimeout(TX_TIMEOUT_S)
+    .build();
+}
+
+/**
+ * Para una cuenta que ya puede cobrar USDC solo falta probar que es del
+ * usuario. Lleva secuencia 0, así que la red nunca la aceptaría.
+ */
+export function buildOwnershipProof(address: string): Transaction {
+  return builder(new Account(address, "-1"), BASE_FEE)
+    .addOperation(Operation.manageData({ name: "latamlink.pay auth", value: randomBytes(32) }))
+    .setTimeout(TX_TIMEOUT_S)
+    .build();
+}
+
+export function buildPayout(
+  merchant: Account,
+  params: {
+    destination: string;
+    platform: string;
+    neto: bigint;
+    comision: bigint;
+    memo?: string;
+  },
+): Transaction {
+  const tx = builder(merchant, BASE_FEE).addOperation(
+    Operation.payment({
+      destination: params.destination,
+      asset: USDC,
+      amount: formatAmount(params.neto),
+    }),
+  );
+  if (params.comision > 0n) {
+    tx.addOperation(
+      Operation.payment({
+        destination: params.platform,
+        asset: USDC,
+        amount: formatAmount(params.comision),
+      }),
+    );
+  }
+  if (params.memo) tx.addMemo(Memo.text(params.memo));
+  return tx.setTimeout(TX_TIMEOUT_S).build();
+}
+
+export function parseTransaction(xdr: string): Transaction {
+  const tx = TransactionBuilder.fromXDR(xdr, NETWORK_PASSPHRASE);
+  if (!(tx instanceof Transaction)) throw new Error("Se esperaba una transacción simple");
+  return tx;
+}
+
+/** Agrega la firma del usuario; lanza si no corresponde a esa cuenta y transacción. */
+export function attachSignature(tx: Transaction, address: string, signatureHex: string): void {
+  tx.addSignature(address, Buffer.from(signatureHex.replace(/^0x/, ""), "hex").toString("base64"));
+}
+
+/** La plataforma paga la red de una transacción que ya firmó el comerciante. */
+export function sponsorFee(tx: Transaction, platform: Keypair): FeeBumpTransaction {
+  const bump = TransactionBuilder.buildFeeBumpTransaction(
+    platform,
+    MAX_FEE,
+    tx,
+    NETWORK_PASSPHRASE,
+  );
+  bump.sign(platform);
+  return bump;
+}
+
+export function hashHex(tx: Transaction | FeeBumpTransaction): string {
+  return Buffer.from(tx.hash()).toString("hex");
+}

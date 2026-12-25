@@ -10,15 +10,15 @@ import { convertUsdToToken, getSolUsdPrice, roundDownToLamports } from "./priceF
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
 import { config } from "@/lib/config"
-import type { PaymentStatus } from "@/lib/payments/paymentStatus"
+import type { Cobro } from "@/lib/payments/cobro"
+import { PAYMENT_WATCH_TIMEOUT_MS, type PaymentStatus } from "@/lib/payments/paymentStatus"
 
 const connection = new Connection(config.rpcEndpoint, "confirmed")
 
-export function useSolanaPay() {
+export function useSolanaPay(): Cobro {
   const { name, merchantPda, walletAddress } = useMerchantStore()
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("idle")
-  const [solanaPayUrl, setSolanaPayUrl] = useState<string | null>(null)
-  const [referenceKey, setReferenceKey] = useState<string | null>(null)
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
   const [cryptoAmount, setCryptoAmount] = useState<number | null>(null)
   const watcherRef = useRef<{ stop: () => void } | null>(null)
   const currentAmountRef = useRef(0)
@@ -45,9 +45,8 @@ export function useSolanaPay() {
       // de menos.
       if (!merchantPda || !walletAddress) {
         return {
-          referenceKey: null as unknown as PublicKey,
-          solanaPayUrl: null,
-          cryptoAmount: null,
+          reference: null,
+          paymentUrl: null,
           error: "merchant_not_created" as const,
         }
       }
@@ -57,18 +56,16 @@ export function useSolanaPay() {
         backendConfig = await fetchBackendConfig()
       } catch {
         return {
-          referenceKey: null as unknown as PublicKey,
-          solanaPayUrl: null,
-          cryptoAmount: null,
+          reference: null,
+          paymentUrl: null,
           error: "config_unavailable" as const,
         }
       }
 
       if (token === "usdc" && !backendConfig.paymentTokenMint) {
         return {
-          referenceKey: null as unknown as PublicKey,
-          solanaPayUrl: null,
-          cryptoAmount: null,
+          reference: null,
+          paymentUrl: null,
           error: "config_unavailable" as const,
         }
       }
@@ -109,13 +106,11 @@ export function useSolanaPay() {
         message: concept ? `${name || "LatamLink Pay"} — ${concept}` : `${name || "LatamLink Pay"} — cobro`,
       }).toString()
 
-      setSolanaPayUrl(url)
-      setReferenceKey(ref.publicKey.toBase58())
+      setPaymentUrl(url)
       setCryptoAmount(cryptoEquivalent)
       return {
-        referenceKey: ref.publicKey,
-        solanaPayUrl: url,
-        cryptoAmount: cryptoEquivalent,
+        reference: ref.publicKey.toBase58(),
+        paymentUrl: url,
         error: null,
       }
     },
@@ -123,11 +118,11 @@ export function useSolanaPay() {
   )
 
   const startWatching = useCallback(
-    (reference: PublicKey) => {
+    (reference: string) => {
       stopWatching()
       setPaymentStatus("pending")
 
-      watcherRef.current = watchForPayment(connection, reference, (status) => {
+      watcherRef.current = watchForPayment(connection, new PublicKey(reference), (status) => {
         if (status === "confirmed") {
           // Only flag the confirmation here — the POS page owns the success
           // modal and calls reset() when the merchant dismisses it. Resetting
@@ -147,7 +142,7 @@ export function useSolanaPay() {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                reference: reference.toBase58(),
+                reference,
                 merchantPda: pda,
                 ownerPubkey: owner,
                 mint,
@@ -158,23 +153,23 @@ export function useSolanaPay() {
         setPaymentStatus(status)
       })
     },
-    [connection, stopWatching]
+    [stopWatching]
   )
 
   const reset = useCallback(() => {
     stopWatching()
     setPaymentStatus("idle")
-    setSolanaPayUrl(null)
-    setReferenceKey(null)
+    setPaymentUrl(null)
     setCryptoAmount(null)
   }, [stopWatching])
 
   return {
-    solanaPayUrl,
-    referenceKey,
+    paymentUrl,
     paymentStatus,
     cryptoAmount,
-    setPaymentStatus,
+    missingAmount: null,
+    explorerUrl: null,
+    watchTimeoutMs: PAYMENT_WATCH_TIMEOUT_MS,
     generateUrl,
     startWatching,
     reset,

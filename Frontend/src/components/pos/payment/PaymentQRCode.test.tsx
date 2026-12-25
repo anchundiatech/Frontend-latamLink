@@ -21,25 +21,25 @@ describe("PaymentQRCode", () => {
   })
 
   it("shows a placeholder while the QR URL hasn't been generated yet", () => {
-    render(<PaymentQRCode {...BASE_PROPS} solanaPayUrl={null} />)
+    render(<PaymentQRCode {...BASE_PROPS} paymentUrl={null} />)
     expect(screen.getByText(/generating qr/i)).toBeInTheDocument()
   })
 
   it("renders the QR code once the Solana Pay URL is ready", () => {
     const { container } = render(
-      <PaymentQRCode {...BASE_PROPS} solanaPayUrl="solana:merchant?amount=10" />
+      <PaymentQRCode {...BASE_PROPS} paymentUrl="solana:merchant?amount=10" />
     )
     expect(container.querySelector("svg")).not.toBeNull()
     expect(screen.queryByText(/generating qr/i)).not.toBeInTheDocument()
   })
 
   it("shows the formatted USD amount", () => {
-    render(<PaymentQRCode {...BASE_PROPS} solanaPayUrl="solana:merchant?amount=10" />)
+    render(<PaymentQRCode {...BASE_PROPS} paymentUrl="solana:merchant?amount=10" />)
     expect(screen.getByText("$10.00")).toBeInTheDocument()
   })
 
   it("copies the payment link when the copy button is clicked", () => {
-    render(<PaymentQRCode {...BASE_PROPS} solanaPayUrl="solana:merchant?amount=10" />)
+    render(<PaymentQRCode {...BASE_PROPS} paymentUrl="solana:merchant?amount=10" />)
 
     fireEvent.click(screen.getByRole("button", { name: /copy payment link/i }))
 

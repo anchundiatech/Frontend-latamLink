@@ -13,6 +13,9 @@ const mints = {
 }
 
 export const config = {
+  // Red sobre la que se cobra. Solana sigue siendo la opción por defecto.
+  paymentNetwork: process.env.NEXT_PUBLIC_PAYMENT_NETWORK === "stellar" ? "stellar" : "solana",
+  stellarApiUrl: process.env.NEXT_PUBLIC_STELLAR_API_URL ?? "http://localhost:3003",
   privyAppId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "",
   programId: process.env.NEXT_PUBLIC_PROGRAM_ID ?? "",
   cluster: CLUSTER,
@@ -24,6 +27,9 @@ export const config = {
   maxDestinations: 10,
   defaultFeeBps: 50,
 }
+
+// Fijo durante toda la ejecución: los hooks se eligen una sola vez, al importar.
+export const esStellar = config.paymentNetwork === "stellar"
 
 export const navigation = [
 
