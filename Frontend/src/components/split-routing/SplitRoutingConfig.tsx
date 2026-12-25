@@ -9,7 +9,7 @@ import { WalletDestinationCard } from "./WalletDestinationCard"
 import { rebalancear } from "@/lib/payments/rebalancear"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCreateMerchant } from "@/lib/services/useCreateMerchant"
-import { useWalletsVinculadas } from "@/lib/services/useWalletsVinculadas"
+import { useWalletsVinculadas } from "@/lib/wallet/useWalletsVinculadas"
 import { useUpdateMerchantConfig } from "@/lib/services/useUpdateMerchantConfig"
 
 const cardColors = ["#a855f7", "#2dd4bf", "#adc6ff"]
