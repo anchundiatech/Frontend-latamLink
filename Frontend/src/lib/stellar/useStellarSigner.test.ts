@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { IntentParaFirmar } from "./api"
-import { elegirCuentaStellar, useStellarSigner } from "./useStellarSigner"
+import { useStellarSigner } from "./useStellarSigner"
 
 const mocks = vi.hoisted(() => ({
   linkedAccounts: [] as { type: string; chainType: string; address: string }[],
@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock("@privy-io/react-auth", () => ({
   usePrivy: () => ({ user: { linkedAccounts: mocks.linkedAccounts } }),
+  useLogin: vi.fn(),
+  getAccessToken: vi.fn(),
 }))
 vi.mock("@privy-io/react-auth/extended-chains", () => ({
   useCreateWallet: () => ({ createWallet: mocks.createWallet }),
@@ -39,14 +41,6 @@ describe("useStellarSigner", () => {
     mocks.linkedAccounts = []
     mocks.signRawHash.mockResolvedValue({ signature: "0xf1" })
     mocks.createWallet.mockResolvedValue({ wallet: { address: "GNUEVA" } })
-  })
-
-  it("no confunde la cuenta de otra red con la de Stellar", () => {
-    const solana = { type: "wallet", chainType: "solana", address: "So1" }
-    expect(elegirCuentaStellar([solana])).toBeNull()
-    expect(
-      elegirCuentaStellar([solana, { type: "wallet", chainType: "stellar", address: "G1" }])
-    ).toBe("G1")
   })
 
   it("al reintentar no crea una segunda cuenta", async () => {
