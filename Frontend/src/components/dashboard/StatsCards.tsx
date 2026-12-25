@@ -1,19 +1,12 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { DollarSign, Wallet, CreditCard, Activity, Loader } from "lucide-react";
 import { formatCurrency, formatSOL, formatUSDC } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useMerchantStore } from "@/lib/store/useMerchantStore";
 import { useTransactions } from "@/lib/services/useTransactions";
-import { useBackendConfig } from "@/lib/services/useBackendConfig";
-import { Connection, PublicKey } from "@solana/web3.js";
-import { getAssociatedTokenAddress } from "@solana/spl-token";
-import { config } from "@/lib/config";
-
-const connection = new Connection(config.rpcEndpoint, "confirmed");
+import { useSaldo } from "@/lib/services/useSaldo";
 
 export function StatsCards() {
   const {
@@ -24,42 +17,7 @@ export function StatsCards() {
     paymentToken,
   } = useMerchantStore();
   const { transactions } = useTransactions();
-  const { config: backendConfig } = useBackendConfig();
-  const [balance, setBalance] = useState<number | null>(null);
-  const [balanceLoading, setBalanceLoading] = useState(false);
-
-  useEffect(() => {
-    // El mint de USDC en uso es el que configuró el backend (en devnet es uno
-    // propio, no el de lib/config.ts) — sin esto se consultaba el balance de
-    // un token que la wallet del comercio nunca tuvo.
-    if (!walletAddress || (paymentToken === "usdc" && !backendConfig?.paymentTokenMint)) {
-      setBalance(null);
-      return;
-    }
-
-    setBalanceLoading(true);
-
-    const fetchBalance = async () => {
-      try {
-        const pubkey = new PublicKey(walletAddress);
-        if (paymentToken === "sol") {
-          const lamports = await connection.getBalance(pubkey);
-          setBalance(lamports / 1_000_000_000);
-        } else {
-          const mint = new PublicKey(backendConfig!.paymentTokenMint!);
-          const ata = await getAssociatedTokenAddress(mint, pubkey);
-          const accountInfo = await connection.getTokenAccountBalance(ata);
-          setBalance(accountInfo.value.uiAmount);
-        }
-      } catch {
-        setBalance(null);
-      } finally {
-        setBalanceLoading(false);
-      }
-    };
-
-    fetchBalance();
-  }, [walletAddress, paymentToken, backendConfig]);
+  const { balance, loading: balanceLoading } = useSaldo();
 
   // Merchant.totalVolume/totalPaymentsReceived (Postgres) se pisan a 0 cada
   // vez que useMerchantSync vuelve a sincronizar (nadie los actualiza ahí

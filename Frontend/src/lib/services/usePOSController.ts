@@ -6,8 +6,11 @@ import { toast } from "sonner"
 import { useCuentaDePago } from "@/lib/services/useCuentaDePago"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useSolanaPay } from "@/lib/services/useSolanaPay"
+import { useStellarPay } from "@/lib/stellar/useStellarPay"
+import { esStellar } from "@/lib/config"
 import { useOnlineStatus } from "@/lib/hooks/useOnlineStatus"
-import { PAYMENT_WATCH_TIMEOUT_MS } from "@/lib/payments/paymentStatus"
+
+const useCobro = esStellar ? useStellarPay : useSolanaPay
 
 export type POSStep = "input" | "qr"
 
@@ -27,7 +30,17 @@ export function usePOSController() {
 
   const { walletAddress, setWalletAddress, name, isActive, minPaymentAmount } = useMerchantStore()
   const cuentaDePago = useCuentaDePago()
-  const { solanaPayUrl, cryptoAmount, paymentStatus, generateUrl, startWatching, reset } = useSolanaPay()
+  const {
+    paymentUrl,
+    cryptoAmount,
+    paymentStatus,
+    missingAmount,
+    explorerUrl,
+    watchTimeoutMs,
+    generateUrl,
+    startWatching,
+    reset,
+  } = useCobro()
   const online = useOnlineStatus()
 
   const walletConnected = !!(walletAddress || cuentaDePago)
@@ -37,7 +50,7 @@ export function usePOSController() {
   const handleGenerateQR = useCallback(async () => {
     if (!amount || parseFloat(amount) <= 0) return
 
-    // Sin conexión no hay forma de verificar un pago en Solana: no tiene
+    // Sin conexión no hay forma de verificar un pago en la red: no tiene
     // sentido generar un QR que el POS no podría confirmar igual.
     if (!online) {
       toast.error("Sin conexión a internet. Reconectate para generar el cobro.")
@@ -53,7 +66,9 @@ export function usePOSController() {
 
     if (result.error === "merchant_not_created") {
       toast.error(
-        "Configurá primero el reparto de tu comercio: el cobro se ejecuta contra el contrato."
+        esStellar
+          ? "Tu cuenta todavía no está activada."
+          : "Configurá primero el reparto de tu comercio: el cobro se ejecuta contra el contrato."
       )
       return
     }
@@ -61,10 +76,10 @@ export function usePOSController() {
       toast.error("No se pudo contactar con el servicio de pagos. Probá de nuevo.")
       return
     }
-    if (!result.solanaPayUrl) return
+    if (!result.paymentUrl || !result.reference) return
 
     setStep("qr")
-    startWatching(result.referenceKey)
+    startWatching(result.reference)
   }, [amount, concept, token, online, cuentaDePago, walletAddress, setWalletAddress, generateUrl, startWatching])
 
   const handleSuccessDone = useCallback(() => {
@@ -80,19 +95,19 @@ export function usePOSController() {
   }, [reset])
 
   // This countdown mirrors the payment watcher's timeout window so the
-  // merchant can see it (PAYMENT_WATCH_TIMEOUT_MS is the single source of
-  // truth shared with the watcher itself).
+  // merchant can see it (watchTimeoutMs comes from the watcher itself). A partial
+  // payment stops it: there is already customer money to complete.
   useEffect(() => {
-    if (step !== "qr" || paymentStatus !== "pending") {
+    if (step !== "qr" || paymentStatus !== "pending" || missingAmount !== null) {
       setSecondsLeft(null)
       return
     }
-    setSecondsLeft(PAYMENT_WATCH_TIMEOUT_MS / 1000)
+    setSecondsLeft(watchTimeoutMs / 1000)
     const interval = setInterval(() => {
       setSecondsLeft((s) => (s !== null && s > 0 ? s - 1 : 0))
     }, 1000)
     return () => clearInterval(interval)
-  }, [step, paymentStatus])
+  }, [step, paymentStatus, missingAmount, watchTimeoutMs])
 
   return {
     // amount
@@ -108,9 +123,11 @@ export function usePOSController() {
     step,
     converting,
     secondsLeft,
-    solanaPayUrl,
+    paymentUrl,
     cryptoAmount,
     paymentStatus,
+    missingAmount,
+    explorerUrl,
     recipientAddress,
     handleGenerateQR,
     handleSuccessDone,

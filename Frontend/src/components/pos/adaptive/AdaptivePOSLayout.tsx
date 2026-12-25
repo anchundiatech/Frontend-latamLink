@@ -47,7 +47,7 @@ export function AdaptivePOSLayout() {
       <PaymentStatus status={controller.paymentStatus} onRetry={handleRetry} />
       <PaymentExpired status={controller.paymentStatus} onRetry={handleRetry} />
       {controller.paymentStatus === "confirmed" && (
-        <PaymentSuccess onDone={controller.handleSuccessDone} />
+        <PaymentSuccess onDone={controller.handleSuccessDone} explorerUrl={controller.explorerUrl} />
       )}
     </>
   )

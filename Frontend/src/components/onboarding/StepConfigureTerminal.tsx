@@ -6,6 +6,7 @@ import { Smartphone, ArrowRight, Check, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCreateMerchant } from "@/lib/services/useCreateMerchant"
+import { esStellar } from "@/lib/config"
 import { useCuentaDePago } from "@/lib/services/useCuentaDePago"
 
 const paymentMethods = [
@@ -17,6 +18,7 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
   const { terminalId, paymentToken, merchantPda, setMerchant, name } = useMerchantStore()
   const cuentaDePago = useCuentaDePago()
   const { create } = useCreateMerchant()
+  const listo = esStellar || !!cuentaDePago
   const [config, setConfig] = useState({
     terminalName: terminalId,
     token: paymentToken,
@@ -26,7 +28,7 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (creating || !cuentaDePago) return
+    if (creating || !listo) return
 
     // El onboarding no le pide al comerciante decisiones cripto: el comercio
     // arranca cobrando a su propia wallet y el reparto entre varias cuentas
@@ -34,8 +36,11 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
     setMerchant({
       terminalId: config.terminalName,
       paymentToken: config.token,
-      isActive: true,
-      destinations: [{ id: "1", address: cuentaDePago, label: "Mi wallet", percentage: 100 }],
+      // En Stellar lo confirma la activación, no el formulario.
+      isActive: !esStellar,
+      ...(cuentaDePago && {
+        destinations: [{ id: "1", address: cuentaDePago, label: "Mi wallet", percentage: 100 }],
+      }),
     })
 
     setCreating(true)
@@ -107,7 +112,7 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
           />
         </div>
 
-        <div className="space-y-2">
+        {!esStellar && <div className="space-y-2">
           <label className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider">
             Accept payments in
           </label>
@@ -128,7 +133,7 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="glass rounded-lg p-4 space-y-2">
           <p className="text-xs text-on-surface-variant font-heading uppercase tracking-wider">
@@ -160,7 +165,7 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
           </button>
           <button
             type="submit"
-            disabled={creating || !cuentaDePago}
+            disabled={creating || !listo}
             className="flex-1 flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-50 disabled:cursor-not-allowed text-white font-heading font-medium px-6 py-3 rounded-default transition-all duration-200 text-sm"
           >
             {creating ? (

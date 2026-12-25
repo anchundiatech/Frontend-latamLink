@@ -1,7 +1,7 @@
 "use client"
 
-import { CheckCircle, Clock, XCircle, ArrowUpRight, RefreshCw, AlertCircle } from "lucide-react"
-import { cn, formatDate } from "@/lib/utils"
+import { CheckCircle, Clock, XCircle, ArrowUpRight, RefreshCw, AlertCircle, ExternalLink } from "lucide-react"
+import { cn, formatDate, shortenAddress } from "@/lib/utils"
 import { useTransactions } from "@/lib/services/useTransactions"
 
 type TxStatus = "confirmed" | "pending" | "failed"
@@ -89,6 +89,17 @@ export function TransactionTable() {
                       <StatusIcon className="w-3 h-3" />
                       {statusConfig[tx.status].label}
                     </span>
+                    {tx.explorerUrl && (
+                      <a
+                        href={tx.explorerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="View receipt"
+                        className="inline-block align-middle ml-2 text-electric-purple"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </td>
                   <td className="px-4 py-3.5 hidden md:table-cell">
                     <span className="text-xs text-on-surface-variant">
@@ -102,7 +113,7 @@ export function TransactionTable() {
                   </td>
                   <td className="px-4 py-3.5 hidden lg:table-cell">
                     <span className="text-xs text-on-surface-variant font-mono">
-                      {tx.payer}
+                      {tx.explorerUrl ? shortenAddress(tx.payer) : tx.payer}
                     </span>
                   </td>
                 </tr>

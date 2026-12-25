@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Check, PartyPopper, ArrowRight } from "lucide-react"
+import { Check, PartyPopper, ArrowRight, ExternalLink } from "lucide-react"
 
-export function PaymentSuccess({ onDone }: { onDone: () => void }) {
+interface PaymentSuccessProps {
+  onDone: () => void
+  /** Comprobante público. Con él, el cobro llegó entero a la cuenta del comercio. */
+  explorerUrl?: string | null
+}
+
+export function PaymentSuccess({ onDone, explorerUrl }: PaymentSuccessProps) {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
@@ -56,8 +62,19 @@ export function PaymentSuccess({ onDone }: { onDone: () => void }) {
               className="flex items-center justify-center gap-2 text-sm text-on-surface-variant mb-6"
             >
               <PartyPopper className="w-4 h-4 text-warning" />
-              <span>Funds distributed to your accounts</span>
+              <span>{explorerUrl ? "The money is in your account" : "Funds distributed to your accounts"}</span>
             </motion.div>
+            {explorerUrl && (
+              <a
+                href={explorerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-electric-purple hover:text-electric-purple/80 transition-colors mb-6"
+              >
+                <ExternalLink className="w-3 h-3" />
+                View receipt
+              </a>
+            )}
             <motion.button
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

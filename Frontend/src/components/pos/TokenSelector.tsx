@@ -1,6 +1,7 @@
 "use client"
 
 import { motion } from "framer-motion"
+import { esStellar } from "@/lib/config"
 
 type Token = "usdc" | "sol"
 
@@ -12,7 +13,7 @@ interface TokenSelectorProps {
 export function TokenSelector({ selected, onSelect }: TokenSelectorProps) {
   const tokens: { id: Token; label: string; icon: string }[] = [
     { id: "usdc", label: "USD Coin", icon: "$" },
-    { id: "sol", label: "Solana", icon: "◎" },
+    ...(esStellar ? [] : [{ id: "sol" as const, label: "Solana", icon: "◎" }]),
   ]
 
   return (

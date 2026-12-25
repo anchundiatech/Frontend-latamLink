@@ -3,6 +3,7 @@
 import { StatsCards } from "@/components/dashboard/StatsCards"
 import { RevenueChart } from "@/components/dashboard/RevenueChart"
 import { RecentPayments } from "@/components/dashboard/RecentPayments"
+import { esStellar } from "@/lib/config"
 import { TreasurySummary } from "@/components/dashboard/TreasurySummary"
 
 export default function DashboardPage() {
@@ -14,7 +15,7 @@ export default function DashboardPage() {
           <RevenueChart />
           <RecentPayments />
         </div>
-        <TreasurySummary />
+        {!esStellar && <TreasurySummary />}
       </div>
     </div>
   )

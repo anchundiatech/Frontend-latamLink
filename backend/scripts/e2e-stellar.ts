@@ -115,8 +115,10 @@ try {
   await pagar(qr.get("destination")!, "0.1", "OTRO-MEMO");
   const parcial = await ver();
   assert.deepEqual([parcial.status, parcial.received], ["UNDERPAID", "0.5000000"]);
-  ok("detecta un pago incompleto e ignora el de otro memo");
-  await pagar(qr.get("destination")!, "1.5", qr.get("memo")!);
+  const resto = new URLSearchParams(parcial.uri.split("?")[1]);
+  assert.equal(resto.get("amount"), "1.5000000");
+  ok("detecta un pago incompleto, ignora el de otro memo y el QR pide el resto");
+  await pagar(resto.get("destination")!, resto.get("amount")!, resto.get("memo")!);
   const [p1, p2] = await Promise.all([ver(), ver()]);
   for (const p of [p1, p2]) assert.deepEqual([p.status, p.received], ["PAID", "2.0000000"]);
   assert.equal((await ver()).payments.length, 2);

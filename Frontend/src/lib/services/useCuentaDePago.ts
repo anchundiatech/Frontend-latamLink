@@ -3,6 +3,7 @@
 import { usePrivy } from "@privy-io/react-auth"
 import { useWallets } from "@privy-io/react-auth/solana"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { esStellar } from "@/lib/config"
 
 interface CuentaVinculada {
   type?: string
@@ -42,7 +43,7 @@ export function elegirCuentaDePago(cuentas: CuentaVinculada[]): string | null {
  * Devuelve `null` mientras la sesión todavía se está montando o la cuenta se
  * está creando; eso no es un error del comerciante, solo hay que esperar.
  */
-export function useCuentaDePago(): string | null {
+function useCuentaSolana(): string | null {
   const { user } = usePrivy()
   const { wallets } = useWallets()
   const guardada = useMerchantStore((s) => s.walletAddress)
@@ -60,3 +61,10 @@ export function useCuentaDePago(): string | null {
 
   return embebidaDelHookDeWallets?.address ?? deLaSesion ?? guardada ?? null
 }
+
+/** En Stellar la cuenta existe recién cuando se activa, y la informa el servicio. */
+function useCuentaStellar(): string | null {
+  return useMerchantStore((s) => s.walletAddress) || null
+}
+
+export const useCuentaDePago = esStellar ? useCuentaStellar : useCuentaSolana

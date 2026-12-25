@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { usePrivy, useLogin } from "@privy-io/react-auth"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { useTxStore } from "@/lib/store/useTxStore"
+import { esStellar } from "@/lib/config"
 import { motion } from "framer-motion"
 import { Logo } from "@/components/Logo"
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
@@ -35,12 +37,16 @@ export default function LoginPage() {
 
       if (storedUserId && storedUserId !== currentUserId) {
         useMerchantStore.getState().reset()
+        useTxStore.setState({ transactions: [], lastFetched: 0 })
       }
 
       const store = useMerchantStore.getState()
       store.setMerchant({ userId: currentUserId || storedUserId })
 
-      const resolvedAddress = store.walletAddress || user?.wallet?.address || ""
+      // En Stellar la cuenta la informa el servicio: la de la sesión puede ser de
+      // otra red.
+      const resolvedAddress =
+        store.walletAddress || (esStellar ? "" : user?.wallet?.address) || ""
       if (!store.walletAddress && resolvedAddress) {
         store.setWalletAddress(resolvedAddress)
       }
@@ -53,7 +59,8 @@ export default function LoginPage() {
         return
       }
 
-      router.replace(store.isActive && resolvedAddress ? "/portal/pos" : "/onboarding")
+      // El portal consulta el servicio y manda al onboarding si falta el alta.
+      router.replace(esStellar || (store.isActive && resolvedAddress) ? "/portal/pos" : "/onboarding")
     }
   }, [authenticated, ready, router, user])
 

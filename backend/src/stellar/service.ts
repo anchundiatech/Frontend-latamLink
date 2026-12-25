@@ -81,7 +81,8 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
     address: cobro.address,
     uri: buildPayUri({
       destination: cobro.address,
-      amount: cobro.amount,
+      // Con un pago incompleto, el QR pide solo lo que falta.
+      amount: cobro.status === "UNDERPAID" ? cobro.amount - cobro.received : cobro.amount,
       memo: cobro.memo,
       message: cobro.concept ?? undefined,
     }),

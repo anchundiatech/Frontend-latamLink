@@ -10,7 +10,8 @@ interface PaymentQRCodeProps {
   amount: string
   token: string
   cryptoAmount?: number | null
-  solanaPayUrl: string | null
+  missingAmount?: number | null
+  paymentUrl: string | null
   recipientAddress: string
   size?: number
 }
@@ -19,15 +20,16 @@ export function PaymentQRCode({
   amount,
   token,
   cryptoAmount,
-  solanaPayUrl,
+  missingAmount,
+  paymentUrl,
   recipientAddress,
   size = 220,
 }: PaymentQRCodeProps) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = () => {
-    if (!solanaPayUrl) return
-    navigator.clipboard.writeText(solanaPayUrl)
+    if (!paymentUrl) return
+    navigator.clipboard.writeText(paymentUrl)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -50,13 +52,18 @@ export function PaymentQRCode({
             ≈ {cryptoAmount.toFixed(4)} SOL at today&apos;s rate
           </p>
         )}
+        {missingAmount != null && (
+          <p role="alert" className="text-xs text-warning font-heading mt-2">
+            Partial payment received. Still due: ${missingAmount.toFixed(2)}. Scan again to pay the rest.
+          </p>
+        )}
       </div>
 
       <div className="glass-strong rounded-xl p-6">
-        {solanaPayUrl ? (
+        {paymentUrl ? (
           <div className="bg-white p-3 rounded-lg">
             <QRCodeSVG
-              value={solanaPayUrl}
+              value={paymentUrl}
               size={size}
               bgColor="#ffffff"
               fgColor="#0f111a"
@@ -94,9 +101,9 @@ export function PaymentQRCode({
         <p className="text-xs text-on-surface-variant text-center max-w-xs">
           Customer scans this QR code with their phone to pay.
         </p>
-        {solanaPayUrl && (
+        {paymentUrl && (
           <a
-            href={solanaPayUrl}
+            href={paymentUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 text-xs text-electric-purple hover:text-electric-purple/80 transition-colors"

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCuentaDePago } from "./useCuentaDePago"
+import { esStellar } from "@/lib/config"
+import { useStellarMerchantSync } from "@/lib/stellar/useStellarMerchant"
 
 interface ApiDestination {
   id: string
@@ -47,7 +49,7 @@ const TOKEN_DECIMALS = 6
  * limpiaba el navegador o entraba desde el teléfono se encontraba sin su
  * comercio. Ahora el navegador es una copia: la fuente de verdad es la base.
  */
-export function useMerchantSync() {
+function useSolanaMerchantSync() {
   const walletAddress = useCuentaDePago()
   const setMerchant = useMerchantStore((s) => s.setMerchant)
   const [loading, setLoading] = useState(false)
@@ -124,3 +126,5 @@ export function useMerchantSync() {
 
   return { loading, error, found, resync: sync }
 }
+
+export const useMerchantSync = esStellar ? useStellarMerchantSync : useSolanaMerchantSync

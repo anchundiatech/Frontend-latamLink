@@ -6,6 +6,7 @@ import { Building2, ArrowRight, Globe, Mail, CheckCircle, Loader2 } from "lucide
 import { usePrivy } from "@privy-io/react-auth"
 import { z } from "zod"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { esStellar } from "@/lib/config"
 import { useCuentaDePago } from "@/lib/services/useCuentaDePago"
 
 const businessSchema = z.object({
@@ -31,7 +32,8 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
 
   // Privy crea la cuenta de pago apenas el comerciante entra con Google; hasta
   // que exista no sabemos dónde asociar el comercio. No hay nada que conectar.
-  const walletReady = !!cuentaDePago
+  // En Stellar la cuenta se crea en el paso siguiente.
+  const walletReady = esStellar || !!cuentaDePago
 
   // Signup never touches the blockchain: QR payments go straight to the
   // merchant's account, so the terminal is usable the moment we know the
@@ -39,7 +41,7 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
   // the platform — the merchant only ever receives money, never funds it.
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (status !== "idle" || !cuentaDePago) return
+    if (status !== "idle" || !walletReady) return
 
     const result = businessSchema.safeParse(form)
     if (!result.success) {
@@ -49,8 +51,8 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
     }
 
     setErrors({})
-    setMerchant({ name: result.data.name, email: result.data.email, isActive: true })
-    setWalletAddress(cuentaDePago)
+    setMerchant({ name: result.data.name, email: result.data.email, isActive: !esStellar })
+    if (cuentaDePago) setWalletAddress(cuentaDePago)
     setStatus("done")
     setTimeout(() => onNext(), 1500)
   }
