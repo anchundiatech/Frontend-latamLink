@@ -1,5 +1,6 @@
 "use client"
 
+import { esStellar } from "@/lib/config"
 import { motion } from "framer-motion"
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
 
@@ -67,12 +68,16 @@ export default function SocialProofSection() {
               <span className="text-sm font-medium text-text-primary">Dev3Pack</span>
             </div>
             <div className="flex items-center gap-3">
-              <img
-                src="/logos/Solana_logo.png"
-                alt="Solana"
-                className="w-8 h-8 object-contain"
-              />
-              <span className="text-sm font-semibold text-primary">Solana</span>
+              {!esStellar && (
+                <img
+                  src="/logos/Solana_logo.png"
+                  alt="Solana"
+                  className="w-8 h-8 object-contain"
+                />
+              )}
+              <span className="text-sm font-semibold text-primary">
+                {esStellar ? "Stellar" : "Solana"}
+              </span>
             </div>
           </div>
         </motion.div>

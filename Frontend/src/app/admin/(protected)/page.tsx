@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Percent,
 } from "lucide-react"
+import { getIdentityToken } from "@privy-io/react-auth"
 import { Connection } from "@solana/web3.js"
 import { fetchAllMerchantAccounts } from "@/lib/anchor/client"
 import { getTreasuryStatus, type TreasuryStatus } from "@/lib/actions/treasuryStatus"
@@ -58,7 +59,7 @@ export default function AdminPage() {
     try {
       const [merchants, treasuryStatus] = await Promise.all([
         fetchAllMerchantAccounts(connection).catch(() => []),
-        getTreasuryStatus(),
+        getIdentityToken().then(getTreasuryStatus),
       ])
 
       const rows: MerchantRow[] = merchants.map(({ publicKey, account }) => {

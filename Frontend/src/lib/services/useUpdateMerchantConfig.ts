@@ -2,10 +2,11 @@
 
 import { useCallback } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
 
 /**
- * Guarda cambios de reparto y comisiones del comercio.
+ * Guarda cambios de reparto del comercio.
  *
  * Lo aplica el backend firmando con la wallet de la plataforma, que es el owner
  * on-chain. El comerciante no firma ni necesita SOL.
@@ -25,14 +26,12 @@ export function useUpdateMerchantConfig() {
 
     const config = await fetchBackendConfig()
 
-    const res = await fetch(`/api/merchants/${store.merchantPda}/config`, {
+    const res = await fetchConSesion(`/api/merchants/${store.merchantPda}/config`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         destinations: active.map((d) => d.address.trim()),
         percentages: active.map((d) => d.percentage),
-        feeBps: store.feeBps ?? 0,
-        posFeeBps: store.posFeeBps ?? 0,
         minPaymentAmount: toMinimalUnits(store.minPaymentAmount || 0, config.tokenDecimals),
       }),
     })

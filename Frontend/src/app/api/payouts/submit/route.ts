@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { conSesion } from "@/lib/api/session"
 import { RelayerError, callRelayer } from "@/lib/api/relayer"
 
 export const dynamic = "force-dynamic"
@@ -10,7 +11,7 @@ const bodySchema = z.object({
 
 // Envía el retiro ya firmado por el comerciante con su parte y por el relayer
 // con la suya (paga la red).
-export async function POST(request: Request) {
+export const POST = conSesion(async (request) => {
   let body: unknown
   try {
     body = await request.json()
@@ -35,4 +36,4 @@ export async function POST(request: Request) {
     const status = error instanceof RelayerError ? error.status : 500
     return NextResponse.json({ error: (error as Error).message }, { status })
   }
-}
+})

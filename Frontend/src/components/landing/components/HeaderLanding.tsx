@@ -2,6 +2,7 @@
 
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { esStellar } from "@/lib/config"
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import Image from "next/image";
 import Link from "next/link";
@@ -71,7 +72,7 @@ export default function HeaderLanding() {
 
         <div className="hidden sm:inline-flex items-center gap-2 bg-white dark:bg-surface border border-border rounded-full px-3 py-1.5 text-xs text-text-secondary">
           <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          {t.hero.live}
+          {esStellar ? t.hero.liveStellar : t.hero.live}
         </div>
       </div>
 

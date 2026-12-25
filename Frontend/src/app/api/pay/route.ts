@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { soloSolana } from "@/lib/api/session"
 import { RelayerError, callRelayer, type BuiltTransaction } from "@/lib/api/relayer"
 
 export const dynamic = "force-dynamic"
@@ -47,7 +48,7 @@ function withProduct(label: string, product?: string): string {
 }
 
 // La billetera pide primero cómo presentar el cobro al usuario.
-export async function GET(request: Request) {
+export const GET = soloSolana(async (request: Request) => {
   const query = parseQuery(request)
   const label = query.success ? (query.data.label ?? "LatamLink Pay") : "LatamLink Pay"
   const product = query.success ? query.data.product : undefined
@@ -56,9 +57,10 @@ export async function GET(request: Request) {
     label: withProduct(label, product),
     icon: new URL("/Logo.webp", request.url).toString(),
   })
-}
+})
 
-export async function POST(request: Request) {
+// Sin sesión a propósito: la llama la wallet del cliente que paga.
+export const POST = soloSolana(async (request: Request) => {
   const query = parseQuery(request)
   if (!query.success) {
     return NextResponse.json({ error: "Cobro inválido o incompleto" }, { status: 400 })
@@ -96,4 +98,4 @@ export async function POST(request: Request) {
     const status = error instanceof RelayerError ? error.status : 500
     return NextResponse.json({ error: (error as Error).message }, { status })
   }
-}
+})

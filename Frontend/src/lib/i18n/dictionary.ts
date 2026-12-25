@@ -9,6 +9,7 @@ const en = {
   },
   hero: {
     live: "Available on Devnet",
+    liveStellar: "Available on Stellar testnet",
     badge: "Ditch the terminal.",
     title1: "Get paid by QR",
     title2: "— instantly.",
@@ -172,6 +173,7 @@ const es: typeof en = {
   },
   hero: {
     live: "Disponible en Devnet",
+    liveStellar: "Disponible en Stellar testnet",
     badge: "Olvídate del terminal.",
     title1: "Cobra por QR",
     title2: "— al instante.",

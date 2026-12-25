@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { conSesion, exigirComercioPropio } from "@/lib/api/session"
 import { CatalogError, listPayments } from "@/lib/api/catalog"
 
 export const dynamic = "force-dynamic"
@@ -12,7 +13,7 @@ const querySchema = z.object({
 // Historial de cobros: la fuente de verdad es Postgres, no el JSONL del
 // relayer, porque ahí quedan el importe, las comisiones y la terminal exactos
 // de cada cobro ya repartido.
-export async function GET(request: Request) {
+export const GET = conSesion(async (request, sesion) => {
   const params = new URL(request.url).searchParams
   const parsed = querySchema.safeParse({
     merchantId: params.get("merchantId") ?? "",
@@ -22,6 +23,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Falta el parámetro merchantId" }, { status: 400 })
   }
 
+  await exigirComercioPropio(sesion, (m) => m.id === parsed.data.merchantId)
+
   try {
     const payments = await listPayments(parsed.data.merchantId, { limit: parsed.data.limit })
     return NextResponse.json({ payments })
@@ -29,4 +32,4 @@ export async function GET(request: Request) {
     const status = error instanceof CatalogError ? error.status : 500
     return NextResponse.json({ error: (error as Error).message }, { status })
   }
-}
+})
