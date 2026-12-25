@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
-import { useCuentaDePago } from "./useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 import { esStellar } from "@/lib/config"
 import { useStellarMerchantSync } from "@/lib/stellar/useStellarMerchant"
 
