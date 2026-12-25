@@ -6,8 +6,8 @@ import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
 const WALLET_ADDRESS = "2f9EpTUNzFo67EJcYqQGaGqJURJUTLaYNaKdWTR9Wu8W"
 
-vi.mock("@privy-io/react-auth", () => ({
-  usePrivy: () => ({ user: null }),
+vi.mock("@/lib/wallet/useSession", () => ({
+  useSession: () => ({ email: "" }),
 }))
 
 // El hook devuelve directamente la dirección de la cuenta de pago (o null
@@ -15,7 +15,7 @@ vi.mock("@privy-io/react-auth", () => ({
 const cuentaMock: { current: string | null } = { current: WALLET_ADDRESS }
 
 // La cuenta de pago la crea Privy con el login: la app la lee de la sesión.
-vi.mock("@/lib/services/useCuentaDePago", () => ({
+vi.mock("@/lib/wallet/useCuentaDePago", () => ({
   useCuentaDePago: () => cuentaMock.current,
 }))
 
