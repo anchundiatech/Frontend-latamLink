@@ -169,6 +169,7 @@ export function useSolanaPay(): Cobro {
     cryptoAmount,
     missingAmount: null,
     explorerUrl: null,
+    split: null,
     watchTimeoutMs: PAYMENT_WATCH_TIMEOUT_MS,
     generateUrl,
     startWatching,

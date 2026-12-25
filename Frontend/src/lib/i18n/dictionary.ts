@@ -147,6 +147,20 @@ const en = {
     landingLink: "Back to home",
     footerNote: "© 2026 LatamLink Pay. All rights reserved.",
   },
+  checkout: {
+    loading: "Loading",
+    payTo: "Pay to",
+    connect: "Pay with",
+    pay: "Pay",
+    change: "change",
+    waitingWallet: "Confirm in your wallet...",
+    cancel: "Cancel",
+    sending: "Confirming your payment...",
+    paid: "Payment complete",
+    receipt: "View receipt",
+    split: "You pay once. The money reaches {n} accounts at the same time.",
+    notConfirmed: "The network didn't confirm the payment. You weren't charged. Try again.",
+  },
 }
 
 const es: typeof en = {
@@ -295,6 +309,20 @@ const es: typeof en = {
     ctaSuccess: "¡Listo! Te avisamos pronto 🎉",
     landingLink: "Volver al inicio",
     footerNote: "© 2026 LatamLink Pay. Todos los derechos reservados.",
+  },
+  checkout: {
+    loading: "Cargando",
+    payTo: "Pagar a",
+    connect: "Pagar con",
+    pay: "Pagar",
+    change: "cambiar",
+    waitingWallet: "Confirmá en tu wallet...",
+    cancel: "Cancelar",
+    sending: "Confirmando tu pago...",
+    paid: "Pago completado",
+    receipt: "Ver comprobante",
+    split: "Pagás una sola vez. El dinero llega a {n} cuentas al mismo tiempo.",
+    notConfirmed: "La red no confirmó el pago. No se te cobró. Probá de nuevo.",
   },
 }
 

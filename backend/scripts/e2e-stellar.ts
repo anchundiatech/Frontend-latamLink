@@ -46,7 +46,11 @@ const claveAna = Keypair.random();
 const claveBeto = Keypair.random();
 const cliente = Keypair.random();
 
-async function txCliente(ops: Parameters<TransactionBuilder["addOperation"]>[0][], memo?: string) {
+async function txCliente(
+  ops: Parameters<TransactionBuilder["addOperation"]>[0][],
+  memo?: string,
+  firmantes: Keypair[] = [],
+) {
   const b = new TransactionBuilder(await horizon.loadAccount(cliente.publicKey()), {
     fee: "10000",
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -54,7 +58,7 @@ async function txCliente(ops: Parameters<TransactionBuilder["addOperation"]>[0][
   ops.forEach((o) => b.addOperation(o));
   if (memo) b.addMemo(Memo.text(memo));
   const tx = b.setTimeout(60).build();
-  tx.sign(cliente);
+  tx.sign(cliente, ...firmantes);
   await horizon.submitTransaction(tx);
 }
 const pagar = (destination: string, amount: string, memo: string, asset = USDC) =>
@@ -152,6 +156,90 @@ try {
   ok("un doble envío no retira dos veces");
   assert.equal((await ana("GET", "/payouts")).body.length, 2);
   assert.equal((await ana("GET", "/charges")).body.length, 1);
+
+  // ── Reparto: 60 % al comercio, 30 % y 10 % a otras dos cuentas ──
+  const [proveedor, ahorro] = [Keypair.random(), Keypair.random()];
+  const reparto = [
+    { label: "Negocio", address: claveAna.publicKey(), percentage: 60 },
+    { label: "Proveedor", address: proveedor.publicKey(), percentage: 30 },
+    { label: "Ahorro", address: ahorro.publicKey(), percentage: 10 },
+  ];
+  assert.equal((await ana("POST", "/splits", { splits: reparto })).status, 422);
+  ok("no guarda un destino que no puede recibir USDC");
+  await txCliente(
+    [proveedor, ahorro].flatMap((k) => [
+      Operation.createAccount({ destination: k.publicKey(), startingBalance: "2" }),
+      Operation.changeTrust({ asset: USDC, source: k.publicKey() }),
+    ]),
+    undefined,
+    [proveedor, ahorro],
+  );
+  assert.equal((await ana("POST", "/splits", { splits: reparto })).status, 200);
+
+  const conReparto = (await ana("POST", "/charges", { amount: "1", concept: "Reparto" })).body;
+  assert.equal(conReparto.uri, null);
+  const publico = async (metodo: "GET" | "POST", ruta: string, body?: unknown) => {
+    const res = await fetch(`${base}/checkout/${ruta}`, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: res.status, body: (await res.json()) as any };
+  };
+  assert.equal((await publico("GET", cobro.id)).status, 404);
+  const visto = (await publico("GET", conReparto.id)).body;
+  assert.deepEqual([visto.status, visto.amount, visto.accounts], ["PENDING", "1.0000000", 3]);
+  assert.ok(!JSON.stringify(visto).includes("Proveedor"));
+  ok("la página de cobro no expone el reparto del comercio");
+
+  const armado = await publico("POST", `${conReparto.id}/transaction`, { address: destino });
+  assert.equal(armado.status, 200, JSON.stringify(armado.body));
+  const firmar = (xdr: string, k: Keypair) => {
+    const tx = TransactionBuilder.fromXDR(xdr, NETWORK_PASSPHRASE);
+    tx.sign(k);
+    return { signedXdr: tx.toXDR() };
+  };
+  const enviarPago = (body: unknown) => publico("POST", `${conReparto.id}/submit`, body);
+  const otroPago = new TransactionBuilder(await horizon.loadAccount(destino), {
+    fee: "100",
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(
+      Operation.payment({ destination: claveAna.publicKey(), asset: USDC, amount: "0.01" }),
+    )
+    .addMemo(Memo.text(conReparto.memo))
+    .setTimeout(120)
+    .build();
+  assert.equal((await enviarPago(firmar(otroPago.toXDR(), cliente))).status, 422);
+  assert.equal((await enviarPago(firmar(armado.body.xdr, claveBeto))).status, 422);
+  assert.equal((await publico("GET", conReparto.id)).body.status, "PENDING");
+  ok("rechaza un pago alterado o con otra firma, y el cobro sigue disponible");
+
+  // Dos transacciones válidas y distintas para el mismo cobro, a la vez.
+  const segunda = await (async () => {
+    await new Promise((r) => setTimeout(r, 1100));
+    return publico("POST", `${conReparto.id}/transaction`, { address: destino });
+  })();
+  const intentos = await Promise.all(
+    [armado, segunda].map((a) => enviarPago(firmar(a.body.xdr, cliente))),
+  );
+  assert.deepEqual(intentos.map((i) => i.status).sort(), [200, 409]);
+  const repartido = (await ana("GET", `/charges/${conReparto.id}`)).body;
+  assert.deepEqual([repartido.status, repartido.received], ["PAID", "1.0000000"]);
+  assert.equal(repartido.payments.length, 1);
+  const saldoDe = async (k: Keypair) =>
+    (await horizon.loadAccount(k.publicKey())).balances.find((b) => "asset_code" in b)?.balance;
+  assert.deepEqual(
+    [await saldoDe(claveAna), await saldoDe(proveedor), await saldoDe(ahorro)],
+    ["0.7000000", "0.2976000", "0.0992000"],
+  );
+  ok("un pago llega repartido a tres cuentas", repartido.payments[0].explorerUrl);
+  ok("de dos pagos simultáneos entra uno solo");
+  assert.equal((await enviarPago(firmar(segunda.body.xdr, cliente))).status, 409);
+  assert.equal((await ana("POST", "/splits", { splits: [] })).body.length, 0);
+  assert.ok((await ana("POST", "/charges", { amount: "1" })).body.uri);
+  ok("sin reparto vuelve el QR estándar");
   console.log("\nTODO OK");
 } finally {
   server.close();

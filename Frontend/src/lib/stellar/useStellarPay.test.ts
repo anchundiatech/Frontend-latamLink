@@ -62,6 +62,19 @@ describe("useStellarPay", () => {
     expect(result.current.explorerUrl).toBe("https://x/tx")
   })
 
+  it("con reparto, el QR lleva a la página de cobro", async () => {
+    api.crearCobro.mockResolvedValue(
+      cobro({ uri: null, splits: [{ label: "Negocio", amount: "1.9900000" }], fee: "0.0100000" })
+    )
+    const { result } = renderHook(() => useStellarPay())
+    await act(async () => void (await result.current.generateUrl(2, "usdc")))
+    expect(result.current.paymentUrl).toBe(`${window.location.origin}/pay/c1`)
+    expect(result.current.split).toEqual([
+      { label: "Negocio", amount: 1.99 },
+      { label: "LatamLink fee", amount: 0.01 },
+    ])
+  })
+
   it("un corte de red no marca el cobro como fallido ni vencido", async () => {
     const result = await cobrando()
     api.cobro.mockRejectedValue(new Error("sin red"))

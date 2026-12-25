@@ -5,10 +5,21 @@ import type { Cobro } from "@/lib/payments/cobro"
 import type { PaymentStatus } from "@/lib/payments/paymentStatus"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
-import { stellarApi } from "./api"
+import { stellarApi, type StellarCharge } from "./api"
 
 const INTERVALO_MS = 3000
 const ESPERA_MS = 5 * 60_000
+
+/** Con reparto, el cliente paga en una página propia: el QR estándar no alcanza. */
+const urlDePago = (cobro: StellarCharge) =>
+  cobro.uri ?? `${window.location.origin}/pay/${cobro.id}`
+
+/** Incluye la comisión: lo que ve el comerciante tiene que sumar el total. */
+function detalleDelReparto({ splits, fee }: StellarCharge): Cobro["split"] {
+  if (!splits) return null
+  const detalle = splits.map((s) => ({ label: s.label, amount: Number(s.amount) }))
+  return Number(fee) > 0 ? [...detalle, { label: "LatamLink fee", amount: Number(fee) }] : detalle
+}
 
 /**
  * Cobro en USDC sobre Stellar. El pago lo confirma el servidor leyendo la red;
@@ -19,6 +30,7 @@ export function useStellarPay(): Cobro {
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
   const [missingAmount, setMissingAmount] = useState<number | null>(null)
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null)
+  const [split, setSplit] = useState<Cobro["split"]>(null)
   const detener = useRef<(() => void) | null>(null)
 
   const reset = useCallback(() => {
@@ -28,6 +40,7 @@ export function useStellarPay(): Cobro {
     setPaymentUrl(null)
     setMissingAmount(null)
     setExplorerUrl(null)
+    setSplit(null)
   }, [])
 
   useEffect(() => () => detener.current?.(), [])
@@ -40,8 +53,10 @@ export function useStellarPay(): Cobro {
       }
       try {
         const cobro = await stellarApi.crearCobro(usdAmount.toFixed(2), concept)
-        setPaymentUrl(cobro.uri)
-        return { reference: cobro.id, paymentUrl: cobro.uri, error: null }
+        const paymentUrl = urlDePago(cobro)
+        setPaymentUrl(paymentUrl)
+        setSplit(detalleDelReparto(cobro))
+        return { reference: cobro.id, paymentUrl, error: null }
       } catch (err) {
         console.error("No se pudo crear el cobro:", err)
         return { reference: null, paymentUrl: null, error: "config_unavailable" }
@@ -74,7 +89,7 @@ export function useStellarPay(): Cobro {
       if (incompleto) {
         setMissingAmount(Number(cobro.amount) - Number(cobro.received))
         // El QR pasa a pedir solo lo que falta.
-        setPaymentUrl(cobro.uri)
+        setPaymentUrl(urlDePago(cobro))
       }
       // Con un pago a medias no se corta la espera: ya hay dinero del cliente.
       if (cobro && !incompleto && Date.now() >= limite) {
@@ -97,6 +112,7 @@ export function useStellarPay(): Cobro {
     paymentStatus,
     missingAmount,
     explorerUrl,
+    split,
     watchTimeoutMs: ESPERA_MS,
     generateUrl,
     startWatching,

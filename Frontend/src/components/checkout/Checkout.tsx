@@ -1,0 +1,230 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Check, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
+import { Logo } from "@/components/Logo"
+import { useLanguage } from "@/lib/i18n/LanguageProvider"
+import { checkoutApi, type Checkout as DatosCobro, type PagoArmado } from "@/lib/stellar/api"
+import { CanceladoPorCliente, cargarWallets, type WalletCliente } from "@/lib/stellar/wallets"
+import { shortenAddress } from "@/lib/utils"
+
+const CONSULTA_MS = 3000
+/** Se rearma con margen: el cliente todavía tiene que leer y firmar. */
+const MARGEN_MS = 90_000
+
+const boton =
+  "w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-50 text-white font-heading font-medium px-6 py-3.5 rounded-default transition-all text-sm"
+
+interface Conexion {
+  wallet: WalletCliente
+  address: string
+  pago: PagoArmado
+}
+
+/**
+ * Página donde el cliente paga un cobro con reparto. Firma una sola vez; el
+ * servidor comprueba que lo firmado sea exactamente el reparto y lo envía.
+ */
+export function Checkout({ id }: { id: string }) {
+  const { t: textos } = useLanguage()
+  const t = textos.checkout
+  const [cobro, setCobro] = useState<DatosCobro | null>(null)
+  const [wallets, setWallets] = useState<WalletCliente[] | null>(null)
+  const [conexion, setConexion] = useState<Conexion | null>(null)
+  const [paso, setPaso] = useState<"libre" | "wallet" | "enviando">("libre")
+  const [error, setError] = useState<string | null>(null)
+  // Albedo no avisa si el cliente cierra su ventana. "Cancelar" cambia el turno
+  // y una respuesta de un turno anterior se descarta.
+  const turno = useRef(0)
+
+  const enCurso = cobro?.status === "PROCESSING"
+
+  useEffect(() => {
+    let activo = true
+    checkoutApi
+      .ver(id)
+      .then((c) => activo && setCobro(c))
+      .catch((e: Error) => activo && setError(e.message))
+    cargarWallets()
+      .then((w) => activo && setWallets(w))
+      .catch(() => activo && setWallets([]))
+    return () => {
+      activo = false
+    }
+  }, [id])
+
+  // Enviado y sin confirmar: se pregunta hasta saber cómo terminó.
+  useEffect(() => {
+    if (!enCurso) return
+    const timer = setInterval(() => {
+      checkoutApi
+        .ver(id)
+        .then((c) => {
+          setCobro(c)
+          if (c.status === "PENDING") setError(t.notConfirmed)
+        })
+        .catch(() => {})
+    }, CONSULTA_MS)
+    return () => clearInterval(timer)
+  }, [enCurso, id, t.notConfirmed])
+
+  // Lo armado vence a los minutos; se renueva mientras el cliente no firma.
+  useEffect(() => {
+    if (!conexion || paso !== "libre") return
+    const espera = Date.parse(conexion.pago.expiresAt) - Date.now() - MARGEN_MS
+    const timer = setTimeout(() => {
+      checkoutApi
+        .armar(id, conexion.address)
+        .then((pago) => setConexion((c) => c && { ...c, pago }))
+        .catch(() => setConexion(null))
+    }, Math.max(espera, 1000))
+    return () => clearTimeout(timer)
+  }, [conexion, paso, id])
+
+  const cancelar = useCallback(() => {
+    turno.current++
+    setPaso("libre")
+  }, [])
+
+  const conectar = async (wallet: WalletCliente) => {
+    const mio = ++turno.current
+    setError(null)
+    setPaso("wallet")
+    try {
+      const address = await wallet.conectar()
+      const pago = await checkoutApi.armar(id, address)
+      if (mio === turno.current) setConexion({ wallet, address, pago })
+    } catch (e) {
+      if (mio === turno.current && !(e instanceof CanceladoPorCliente)) setError((e as Error).message)
+    } finally {
+      if (mio === turno.current) setPaso("libre")
+    }
+  }
+
+  const pagar = async () => {
+    if (!conexion) return
+    const { wallet, address, pago } = conexion
+    const mio = ++turno.current
+    setError(null)
+    setPaso("wallet")
+    try {
+      const firmado = await wallet.firmar(pago.xdr, address, pago.networkPassphrase)
+      if (mio !== turno.current) return
+      setPaso("enviando")
+      setCobro(await checkoutApi.enviar(id, firmado))
+    } catch (e) {
+      if (mio !== turno.current) return
+      if (!(e instanceof CanceladoPorCliente)) {
+        setError((e as Error).message)
+        // Pudo cortarse solo la respuesta: el estado real lo tiene el servidor.
+        const real = await checkoutApi.ver(id).catch(() => null)
+        if (real) {
+          setCobro(real)
+          if (real.status !== "PENDING") setError(null)
+        }
+        // La cuenta pudo cambiar (saldo, secuencia): se vuelve a conectar.
+        setConexion(null)
+      }
+    } finally {
+      if (mio === turno.current) setPaso("libre")
+    }
+  }
+
+  return (
+    <main className="min-h-dvh flex flex-col items-center justify-center p-4 gap-6">
+      <Logo size={44} />
+      <div className="glass-strong rounded-xl p-6 sm:p-8 w-full max-w-sm text-center space-y-6">
+        {!cobro ? (
+          error ? (
+            <p role="alert" className="text-sm text-on-surface">{error}</p>
+          ) : (
+            <Loader2 className="w-6 h-6 animate-spin text-electric-purple mx-auto" aria-label={t.loading} />
+          )
+        ) : (
+          <>
+            <div>
+              <p className="text-sm text-on-surface-variant">{t.payTo}</p>
+              <h1 className="text-lg font-heading text-on-surface">{cobro.merchant}</h1>
+              <p className="text-4xl font-heading font-semibold text-on-surface mt-4">
+                {Number(cobro.amount).toFixed(2)}{" "}
+                <span className="text-base text-on-surface-variant">USDC</span>
+              </p>
+              {cobro.concept && <p className="text-sm text-on-surface-variant mt-1">{cobro.concept}</p>}
+            </div>
+
+            {cobro.status === "PAID" ? (
+              <div className="space-y-4">
+                <div className="w-16 h-16 rounded-full bg-success/20 flex items-center justify-center mx-auto">
+                  <Check className="w-8 h-8 text-success" />
+                </div>
+                <p className="text-base font-heading text-on-surface">{t.paid}</p>
+                {cobro.explorerUrl && (
+                  <a
+                    href={cobro.explorerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-electric-purple"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    {t.receipt}
+                  </a>
+                )}
+              </div>
+            ) : enCurso || paso === "enviando" ? (
+              <div className="space-y-3" role="status">
+                <Loader2 className="w-6 h-6 animate-spin text-electric-purple mx-auto" />
+                <p className="text-sm text-on-surface-variant">{t.sending}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {paso === "wallet" ? (
+                  <>
+                    <p className="flex items-center justify-center gap-2 text-sm text-on-surface-variant" role="status">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {t.waitingWallet}
+                    </p>
+                    <button onClick={cancelar} className="text-xs text-on-surface-variant hover:text-on-surface p-2">
+                      {t.cancel}
+                    </button>
+                  </>
+                ) : conexion ? (
+                  <>
+                    <button onClick={pagar} className={boton}>
+                      {t.pay} {Number(cobro.amount).toFixed(2)} USDC
+                    </button>
+                    <button
+                      onClick={() => setConexion(null)}
+                      className="text-xs text-on-surface-variant hover:text-on-surface p-2"
+                    >
+                      {conexion.wallet.name} · {shortenAddress(conexion.address)} · {t.change}
+                    </button>
+                  </>
+                ) : wallets === null ? (
+                  <Loader2 className="w-5 h-5 animate-spin text-electric-purple mx-auto" aria-label={t.loading} />
+                ) : (
+                  wallets.map((w) => (
+                    <button key={w.id} onClick={() => conectar(w)} className={boton}>
+                      {t.connect} {w.name}
+                    </button>
+                  ))
+                )}
+                {error && <p role="alert" className="text-xs text-error">{error}</p>}
+              </div>
+            )}
+
+            {cobro.accounts > 1 && (
+              <p className="flex items-center justify-center gap-1.5 text-xs text-on-surface-variant">
+                <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                {t.split.replace("{n}", String(cobro.accounts))}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <p className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+        <ShieldCheck className="w-3.5 h-3.5" />
+        LatamLink Pay · Stellar testnet
+      </p>
+    </main>
+  )
+}

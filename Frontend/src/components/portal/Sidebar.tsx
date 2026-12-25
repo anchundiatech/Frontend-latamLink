@@ -13,6 +13,7 @@ import {
   Store,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { esStellar } from "@/lib/config"
 import { Logo } from "@/components/Logo"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
@@ -20,8 +21,10 @@ const navItems = [
 
   { name: "Dashboard", href: "/portal/dashboard", icon: LayoutDashboard },
   { name: "POS Terminal", href: "/portal/pos", icon: CreditCard },
-  // Oculto por ahora: todavía no queda del todo bien.
-  // { name: "Split Routing", href: "/portal/split-routing", icon: GitBranch },
+  // En Solana sigue oculto: todavía no queda del todo bien.
+  ...(esStellar
+    ? [{ name: "Split Routing", href: "/portal/split-routing", icon: GitBranch }]
+    : []),
   { name: "Transactions", href: "/portal/transactions", icon: ArrowLeftRight },
   { name: "Settings", href: "/portal/settings", icon: Settings },
 ]

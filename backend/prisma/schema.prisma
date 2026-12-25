@@ -159,8 +159,23 @@ model StellarMerchant {
 
   charges StellarCharge[]
   intents StellarIntent[]
+  splits  StellarSplit[]
 
   @@map("stellar_merchant")
+}
+
+// Reparto automático de los cobros. Sin filas, todo va a la cuenta del comercio.
+model StellarSplit {
+  merchantId String @map("merchant_id")
+  position   Int
+  label      String
+  address    String
+  percentage Int
+
+  merchant StellarMerchant @relation(fields: [merchantId], references: [id])
+
+  @@id([merchantId, position])
+  @@map("stellar_split")
 }
 
 enum StellarChargeStatus {
@@ -182,6 +197,15 @@ model StellarCharge {
   status     StellarChargeStatus @default(PENDING)
   createdAt  DateTime            @default(now()) @map("created_at")
   paidAt     DateTime?           @map("paid_at")
+  // Reparto congelado al crear el cobro: [{label, address, amount}], con los
+  // montos como texto en unidades mínimas. Null en un cobro sin reparto.
+  splits     Json?
+  splitFee   BigInt              @default(0) @map("split_fee")
+  // Transacción del cliente enviada y todavía sin confirmar. Mientras haya una,
+  // no se acepta otra: el mismo cobro no se puede pagar dos veces.
+  payTxHash  String?             @unique @map("pay_tx_hash")
+  payer      String?
+  payExpires DateTime?           @map("pay_expires_at")
 
   merchant StellarMerchant  @relation(fields: [merchantId], references: [id])
   payments StellarPayment[]

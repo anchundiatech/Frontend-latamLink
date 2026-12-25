@@ -5,8 +5,10 @@ import { validateBody, validateQuery } from "../http/validateRequest.js";
 import { parseAmount } from "./amounts.js";
 import { sessionUser } from "./auth.js";
 import { EXPLORER_URL, PLATFORM_FEE_BPS, STELLAR_NETWORK, USDC } from "./config.js";
+import * as checkout from "./checkout.js";
 import { StellarError } from "./errors.js";
 import * as service from "./service.js";
+import { MAX_DESTINOS } from "./splits.js";
 
 const direccion = z
   .string()
@@ -42,6 +44,24 @@ export const payoutSchema = z.object({
 export const signatureSchema = z.object({
   signature: z.string().regex(/^(0x)?[0-9a-fA-F]{128}$/, "se esperaba una firma de 64 bytes en hex"),
 });
+export const splitsSchema = z.object({
+  splits: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(40),
+        address: direccion,
+        percentage: z.number().int().min(1).max(100),
+      }),
+    )
+    .max(MAX_DESTINOS)
+    .refine(
+      (s) => s.length === 0 || s.reduce((total, d) => total + d.percentage, 0) === 100,
+      "los porcentajes tienen que sumar 100",
+    )
+    .refine((s) => new Set(s.map((d) => d.address)).size === s.length, "hay una cuenta repetida"),
+});
+const payerSchema = z.object({ address: direccion });
+const signedSchema = z.object({ signedXdr: z.string().min(1).max(10_000) });
 const listSchema = z.object({ limit: z.coerce.number().int().min(1).max(100).default(50) });
 
 function responder(
@@ -77,6 +97,26 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
     });
   });
 
+  // Página de cobro: la usa el cliente, que no tiene sesión.
+  router.get(
+    "/checkout/:id",
+    responder((_user, req) => checkout.getCheckout(String(req.params.id))),
+  );
+  router.post(
+    "/checkout/:id/transaction",
+    validateBody(payerSchema),
+    responder((_user, req) =>
+      checkout.buildCheckoutPayment(String(req.params.id), req.body.address),
+    ),
+  );
+  router.post(
+    "/checkout/:id/submit",
+    validateBody(signedSchema),
+    responder((_user, req) =>
+      checkout.submitCheckout(String(req.params.id), req.body.signedXdr),
+    ),
+  );
+
   router.use(requireSession);
 
   router.get("/me", responder((user) => service.getMe(user)));
@@ -103,6 +143,12 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
   router.get(
     "/intents/:id",
     responder((user, req) => service.refreshIntent(user, String(req.params.id))),
+  );
+  router.get("/splits", responder((user) => service.getSplits(user)));
+  router.post(
+    "/splits",
+    validateBody(splitsSchema),
+    responder((user, req) => service.setSplits(user, req.body.splits)),
   );
   router.post(
     "/charges",
