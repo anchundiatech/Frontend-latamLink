@@ -4,7 +4,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { ArrowUpRight, Loader2 } from "lucide-react"
 import { useRetiro } from "@/lib/services/useRetiro"
-import { useWalletsVinculadas } from "@/lib/services/useWalletsVinculadas"
+import { useWalletsVinculadas } from "@/lib/wallet/useWalletsVinculadas"
 
 /**
  * Retirar dinero de la cuenta de pago.
