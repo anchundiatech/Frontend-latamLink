@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
-import { useCuentaDePago } from "@/lib/services/useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useSolanaPay } from "@/lib/services/useSolanaPay"
 import { useStellarPay } from "@/lib/stellar/useStellarPay"
@@ -44,9 +44,8 @@ export function usePOSController() {
   } = useCobro()
   const online = useOnlineStatus()
 
-  const walletConnected = !!(walletAddress || cuentaDePago)
-  const noWallet = !walletConnected
-  const recipientAddress = walletAddress || cuentaDePago || ""
+  const noWallet = !cuentaDePago
+  const recipientAddress = cuentaDePago ?? ""
 
   const handleGenerateQR = useCallback(async () => {
     if (!amount || parseFloat(amount) <= 0) return
@@ -58,7 +57,7 @@ export function usePOSController() {
       return
     }
 
-    if (cuentaDePago && !walletAddress) {
+    if (cuentaDePago && cuentaDePago !== walletAddress) {
       setWalletAddress(cuentaDePago)
     }
     setConverting(true)
