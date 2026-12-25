@@ -1,0 +1,157 @@
+// Recorrido completo por HTTP contra testnet: activar, cobrar y retirar, más
+// los abusos que tiene que rechazar. Necesita DATABASE_URL y haber corrido
+// setup:stellar. La sesión se firma con una clave de prueba: no usa Privy.
+import { strict as assert } from "node:assert";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Asset, Keypair, Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { SignJWT, generateKeyPair } from "jose";
+import { prisma } from "../src/lib/prisma.js";
+import { requireSession } from "../src/stellar/auth.js";
+import { NETWORK_PASSPHRASE, USDC, horizon } from "../src/stellar/config.js";
+import { createStellarApp } from "../src/stellarServer.js";
+
+const { publicKey, privateKey } = await generateKeyPair("ES256");
+const server = createServer(createStellarApp(requireSession("e2e", async () => publicKey)));
+await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/stellar`;
+
+const corrida = Date.now();
+async function usuario(nombre: string) {
+  const token = await new SignJWT({})
+    .setProtectedHeader({ alg: "ES256" })
+    .setSubject(`did:privy:e2e-${corrida}-${nombre}`)
+    .setIssuer("privy.io")
+    .setAudience("e2e")
+    .setExpirationTime("10m")
+    .sign(privateKey);
+  return async (metodo: "GET" | "POST", ruta: string, body?: unknown) => {
+    const res = await fetch(base + ruta, {
+      method: metodo,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: res.status, body: (await res.json()) as any };
+  };
+}
+const firma = (k: Keypair, hash: string) => ({
+  signature: Buffer.from(k.sign(Buffer.from(hash.slice(2), "hex"))).toString("hex"),
+});
+const ok = (paso: string, extra = "") => console.log(`✓ ${paso} ${extra}`);
+
+const ana = await usuario("ana");
+const beto = await usuario("beto");
+const claveAna = Keypair.random();
+const claveBeto = Keypair.random();
+const cliente = Keypair.random();
+
+async function txCliente(ops: Parameters<TransactionBuilder["addOperation"]>[0][], memo?: string) {
+  const b = new TransactionBuilder(await horizon.loadAccount(cliente.publicKey()), {
+    fee: "10000",
+    networkPassphrase: NETWORK_PASSPHRASE,
+  });
+  ops.forEach((o) => b.addOperation(o));
+  if (memo) b.addMemo(Memo.text(memo));
+  const tx = b.setTimeout(60).build();
+  tx.sign(cliente);
+  await horizon.submitTransaction(tx);
+}
+const pagar = (destination: string, amount: string, memo: string, asset = USDC) =>
+  txCliente([Operation.payment({ destination, amount, asset })], memo);
+
+try {
+  const prepararCliente = (async () => {
+    const r = await fetch(`https://friendbot.stellar.org?addr=${cliente.publicKey()}`);
+    if (!r.ok) throw new Error(`Friendbot respondió ${r.status}`);
+    await txCliente([
+      Operation.changeTrust({ asset: USDC }),
+      Operation.pathPaymentStrictReceive({
+        sendAsset: Asset.native(),
+        sendMax: "2000",
+        destination: cliente.publicKey(),
+        destAsset: USDC,
+        destAmount: "3",
+      }),
+    ]);
+  })();
+
+  // ── Activación ──
+  assert.equal((await ana("GET", "/me")).body.status, "NEW");
+  assert.equal((await ana("POST", "/charges", { amount: "1" })).status, 409);
+  const alta = await ana("POST", "/activation", { address: claveAna.publicKey(), name: "Café Ana" });
+  assert.equal(alta.status, 201, JSON.stringify(alta.body));
+  const ruta = `/intents/${alta.body.id}/submit`;
+  assert.equal((await ana("POST", ruta, firma(claveBeto, alta.body.hashToSign))).status, 422);
+  assert.equal((await beto("POST", ruta, firma(claveAna, alta.body.hashToSign))).status, 404);
+  ok("rechaza la firma de otra clave y al usuario ajeno");
+  const activada = await ana("POST", ruta, firma(claveAna, alta.body.hashToSign));
+  assert.equal(activada.body.status, "CONFIRMED", JSON.stringify(activada.body));
+  const xlm = (await horizon.loadAccount(claveAna.publicKey())).balances.find(
+    (b) => b.asset_type === "native",
+  );
+  assert.equal(Number(xlm?.balance), 0);
+  ok("comercio activado con 0 XLM", activada.body.explorerUrl);
+
+  // ── Propiedad de una cuenta existente ──
+  const robo = await beto("POST", "/activation", { address: claveAna.publicKey(), name: "Beto" });
+  assert.equal(robo.body.kind, "OWNERSHIP");
+  const roboRuta = `/intents/${robo.body.id}/submit`;
+  assert.equal((await beto("POST", roboRuta, firma(claveBeto, robo.body.hashToSign))).status, 422);
+  const dosDueños = await beto("POST", roboRuta, firma(claveAna, robo.body.hashToSign));
+  assert.equal(dosDueños.body.status, "FAILED");
+  assert.equal((await beto("GET", "/me")).body.status, "INACTIVE");
+  ok("nadie se queda con la cuenta de otro");
+
+  await prepararCliente;
+
+  // ── Cobro ──
+  const cobro = (await ana("POST", "/charges", { amount: "2", concept: "Café" })).body;
+  const ver = () => ana("GET", `/charges/${cobro.id}`).then((r) => r.body);
+  assert.equal((await ver()).status, "PENDING");
+  assert.equal((await beto("GET", `/charges/${cobro.id}`)).status, 404);
+  const qr = new URLSearchParams(cobro.uri.split("?")[1]);
+  await pagar(qr.get("destination")!, "0.5", qr.get("memo")!);
+  await pagar(qr.get("destination")!, "0.1", "OTRO-MEMO");
+  const parcial = await ver();
+  assert.deepEqual([parcial.status, parcial.received], ["UNDERPAID", "0.5000000"]);
+  ok("detecta un pago incompleto e ignora el de otro memo");
+  await pagar(qr.get("destination")!, "1.5", qr.get("memo")!);
+  const [p1, p2] = await Promise.all([ver(), ver()]);
+  for (const p of [p1, p2]) assert.deepEqual([p.status, p.received], ["PAID", "2.0000000"]);
+  assert.equal((await ver()).payments.length, 2);
+  ok("cobro completado sin contar dos veces", p1.payments.at(-1).explorerUrl);
+
+  // ── Retiro ──
+  const destino = cliente.publicKey();
+  assert.equal((await ana("POST", "/payouts", { destination: destino, amount: "50" })).status, 422);
+  const sinUsdc = Keypair.random().publicKey();
+  assert.equal((await ana("POST", "/payouts", { destination: sinUsdc, amount: "1" })).status, 422);
+  ok("rechaza retiros sin saldo o a cuentas que no reciben USDC");
+  const [r1, r2] = await Promise.all([
+    ana("POST", "/payouts", { destination: destino, amount: "2" }),
+    ana("POST", "/payouts", { destination: destino, amount: "2" }),
+  ]);
+  const enviar = (r: typeof r1) =>
+    ana("POST", `/intents/${r.body.id}/submit`, firma(claveAna, r.body.hashToSign));
+  const [e1, e1bis] = await Promise.all([enviar(r1), enviar(r1)]);
+  assert.ok([e1.body.status, e1bis.body.status].includes("CONFIRMED"), JSON.stringify([e1.body, e1bis.body]));
+  const final = (await ana("GET", `/intents/${r1.body.id}`)).body;
+  assert.deepEqual([final.status, final.amount, final.fee], ["CONFIRMED", "1.9840000", "0.0160000"]);
+  ok("retiro con la red pagada por la plataforma", final.explorerUrl);
+  // Mismo retiro armado en el mismo segundo: la transacción es idéntica y la red
+  // responde "exitosa" las dos veces. Se fuerza para no depender del reloj.
+  const { xdr } = await prisma.stellarIntent.findUniqueOrThrow({ where: { id: r1.body.id } });
+  await prisma.stellarIntent.update({ where: { id: r2.body.id }, data: { xdr } });
+  r2.body.hashToSign = r1.body.hashToSign;
+  const repetido = (await enviar(r2)).body;
+  assert.deepEqual([repetido.status, repetido.txHash], ["FAILED", null]);
+  assert.equal((await ana("GET", "/me")).body.balance, "0.1000000");
+  ok("un doble envío no retira dos veces");
+  assert.equal((await ana("GET", "/payouts")).body.length, 2);
+  assert.equal((await ana("GET", "/charges")).body.length, 1);
+  console.log("\nTODO OK");
+} finally {
+  server.close();
+  await prisma.$disconnect();
+}

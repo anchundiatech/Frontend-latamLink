@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Asset, Horizon, Keypair, Networks } from "@stellar/stellar-sdk";
+import { KEYS_DIR } from "../config.js";
+
+function enteroDeEntorno(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`Configuración inválida: ${name}="${raw}" no es un entero válido`);
+  }
+  return value;
+}
+
+// Mainnet es una decisión aparte (issue #33, decisión 9): mientras no se tome,
+// el servicio no arranca contra otra red por un error de configuración.
+const red = process.env.STELLAR_NETWORK || "testnet";
+if (red !== "testnet") {
+  throw new Error(`STELLAR_NETWORK="${red}" no está habilitada: por ahora solo testnet`);
+}
+export const STELLAR_NETWORK = "testnet" as const;
+export const NETWORK_PASSPHRASE = Networks.TESTNET;
+export const HORIZON_URL = process.env.STELLAR_HORIZON_URL || "https://horizon-testnet.stellar.org";
+export const EXPLORER_URL = "https://stellar.expert/explorer/testnet";
+
+// USDC de Circle en testnet:
+// https://developers.circle.com/stablecoins/usdc-contract-addresses
+export const USDC = new Asset(
+  "USDC",
+  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+);
+
+// PORT es lo que asigna el proveedor de hosting; en local conviven varios
+// servicios y se usa STELLAR_PORT.
+export const STELLAR_PORT = enteroDeEntorno(
+  "STELLAR_PORT",
+  process.env.RENDER ? enteroDeEntorno("PORT", 3003) : 3003,
+);
+// El POS consulta el estado del cobro cada pocos segundos: el límite general
+// del relayer (30 por minuto) lo cortaría a mitad de un cobro.
+export const STELLAR_RATE_LIMIT_MAX = enteroDeEntorno("STELLAR_RATE_LIMIT_MAX", 240);
+
+// Comisión de la plataforma, en puntos básicos. Se cobra al retirar.
+export const PLATFORM_FEE_BPS = enteroDeEntorno("STELLAR_PLATFORM_FEE_BPS", 80);
+if (PLATFORM_FEE_BPS >= 10_000) {
+  throw new Error("STELLAR_PLATFORM_FEE_BPS debe ser menor que 10000");
+}
+
+// Cada activación inmoviliza 1,5 XLM de la plataforma y cada retiro le cuesta
+// la comisión de red: sin techo, cualquiera con un email podría vaciarla.
+export const DAILY_ACTIVATIONS_CAP = enteroDeEntorno("STELLAR_DAILY_ACTIVATIONS_CAP", 50);
+export const DAILY_PAYOUTS_PER_MERCHANT = enteroDeEntorno("STELLAR_DAILY_PAYOUTS_PER_MERCHANT", 20);
+
+export const horizon = new Horizon.Server(HORIZON_URL);
+
+let cachedPlatform: Keypair | null = null;
+/** Cuenta que patrocina activaciones, paga la red y recibe las comisiones. */
+export function platformKeypair(): Keypair {
+  if (!cachedPlatform) {
+    const secret =
+      process.env.STELLAR_PLATFORM_SECRET ||
+      readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
+    cachedPlatform = Keypair.fromSecret(secret.trim());
+  }
+  return cachedPlatform;
+}
