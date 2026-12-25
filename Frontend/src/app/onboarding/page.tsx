@@ -7,20 +7,22 @@ import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { Logo } from "@/components/Logo"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 
 export default function OnboardingPage() {
   const [checking, setChecking] = useState(true)
-  const { authenticated } = usePrivy()
+  const { ready, authenticated } = useSession()
   const router = useRouter()
 
   useEffect(() => {
+    // Mientras Privy carga todavía no se sabe si hay sesión.
+    if (!ready) return
     if (!authenticated) {
       router.replace("/login")
     } else {
       setChecking(false)
     }
-  }, [authenticated, router])
+  }, [ready, authenticated, router])
 
   if (checking) return null
 
