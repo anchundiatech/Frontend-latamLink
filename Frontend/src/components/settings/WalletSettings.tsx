@@ -1,16 +1,17 @@
 "use client"
 
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession, useSessionLogin } from "@/lib/wallet/useSession"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { shortenAddress } from "@/lib/utils"
-import { useWalletsVinculadas } from "@/lib/services/useWalletsVinculadas"
+import { useWalletsVinculadas } from "@/lib/wallet/useWalletsVinculadas"
 import { CheckCircle, Plus, Wallet } from "lucide-react"
 
 // Oculto por ahora para el demo: la función sigue acá, solo no se muestra.
 const MOSTRAR_VINCULAR_WALLET = false
 
 export function WalletSettings() {
-  const { authenticated, user, login, logout } = usePrivy()
+  const { authenticated, email, logout } = useSession()
+  const { login } = useSessionLogin()
   const { walletAddress } = useMerchantStore()
   const { wallets, vincular } = useWalletsVinculadas()
 
@@ -36,7 +37,7 @@ export function WalletSettings() {
             <div className="text-left min-w-0 flex-1">
               <p className="text-xs text-on-surface-variant">Connected via LatamLink</p>
               <p className="text-sm font-mono text-on-surface truncate">
-                {user?.email?.address ?? user?.google?.email ?? "Authenticated"}
+                {email || "Authenticated"}
               </p>
             </div>
             <button
@@ -96,7 +97,7 @@ export function WalletSettings() {
       ) : (
         <div className="flex justify-center">
           <button
-            onClick={() => login()}
+            onClick={login}
             className="bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium px-6 py-2.5 rounded-default transition-all text-sm"
           >
             Sign in
