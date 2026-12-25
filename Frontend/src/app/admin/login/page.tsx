@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { usePrivy, useLogin } from "@privy-io/react-auth"
+import { useSession, useSessionLogin } from "@/lib/wallet/useSession"
 import { motion } from "framer-motion"
 import { ShieldCheck } from "lucide-react"
 import Link from "next/link"
@@ -17,20 +17,14 @@ const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
 // del merchant store, solo decide si la sesión de Privy pertenece al
 // allowlist de admins.
 export default function AdminLoginPage() {
-  const { authenticated, ready, user } = usePrivy()
+  const { authenticated, ready, email } = useSession()
+  const { login, loggingIn } = useSessionLogin()
   const router = useRouter()
-  const [loggingIn, setLoggingIn] = useState(false)
-
-  const { login } = useLogin({
-    onComplete: () => setLoggingIn(false),
-    onError: () => setLoggingIn(false),
-  })
 
   useEffect(() => {
     if (!ready || !authenticated) return
-    const email = (user?.email?.address ?? user?.google?.email ?? "").toLowerCase()
-    router.replace(adminEmails.includes(email) ? "/admin" : "/")
-  }, [ready, authenticated, user, router])
+    router.replace(adminEmails.includes(email.toLowerCase()) ? "/admin" : "/")
+  }, [ready, authenticated, email, router])
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden bg-background">
@@ -67,10 +61,7 @@ export default function AdminLoginPage() {
           <div className="glass-strong rounded-xl p-6 space-y-4">
             <button
               disabled={loggingIn}
-              onClick={() => {
-                setLoggingIn(true)
-                login()
-              }}
+              onClick={login}
               className="w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               Continue with Email
