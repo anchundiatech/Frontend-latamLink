@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react"
 import { Transaction } from "@solana/web3.js"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
-import { useCuentaDePago } from "./useCuentaDePago"
-import { usePrivyWallet } from "./usePrivyWallet"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
+import { useSolanaWallet } from "@/lib/wallet/solana/useSolanaWallet"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
 type Estado = "idle" | "firmando" | "enviando"
@@ -19,7 +19,7 @@ type Estado = "idle" | "firmando" | "enviando"
  */
 export function useRetiro() {
   const cuentaDePago = useCuentaDePago()
-  const wallet = usePrivyWallet()
+  const wallet = useSolanaWallet()
   const merchantPda = useMerchantStore((s) => s.merchantPda)
   const [estado, setEstado] = useState<Estado>("idle")
 
