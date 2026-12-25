@@ -3,7 +3,7 @@
 import { useCallback } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
-import { useCuentaDePago } from "./useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 import { esStellar } from "@/lib/config"
 import { useStellarCreateMerchant } from "@/lib/stellar/useStellarMerchant"
 
