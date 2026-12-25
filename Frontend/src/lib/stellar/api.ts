@@ -1,4 +1,4 @@
-import { getAccessToken } from "@privy-io/react-auth"
+import { getSessionToken } from "@/lib/wallet/useSession"
 import { config } from "@/lib/config"
 
 // Cliente del servicio de Stellar (backend/src/stellarServer.ts). Los montos
@@ -69,7 +69,7 @@ export interface PagoArmado {
 }
 
 async function llamar<T>(ruta: string, body?: unknown): Promise<T> {
-  const token = await getAccessToken()
+  const token = await getSessionToken()
   if (!token) throw new Error("Tu sesión expiró. Volvé a iniciar sesión.")
   return pedir<T>(ruta, body, { Authorization: `Bearer ${token}` })
 }
