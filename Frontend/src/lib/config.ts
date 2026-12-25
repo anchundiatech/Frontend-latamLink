@@ -26,6 +26,7 @@ export const config = {
   appDescription: "Accept Stablecoin Payments in Minutes",
   maxDestinations: 10,
   defaultFeeBps: 50,
+  defaultPosFeeBps: 30,
 }
 
 // Fijo durante toda la ejecución: los hooks se eligen una sola vez, al importar.

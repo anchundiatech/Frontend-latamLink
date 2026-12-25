@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import type { PersistedPaymentStatus } from "@/lib/payments/paymentStatus"
 
 export interface PaymentTx {
@@ -87,7 +88,7 @@ export const useTxStore = create<TxStore>((set, get) => ({
   },
   fetch: (merchantDbId, terminalId) =>
     get().cargar(async () => {
-      const res = await fetch(`/api/payments?merchantId=${merchantDbId}&limit=50`)
+      const res = await fetchConSesion(`/api/payments?merchantId=${merchantDbId}&limit=50`)
       if (!res.ok) return null
 
       const { payments } = (await res.json()) as { payments: ApiPayment[] }
