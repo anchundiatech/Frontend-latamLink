@@ -6,7 +6,7 @@ import { useRouter, usePathname } from "next/navigation"
 import { Sidebar } from "@/components/portal/Sidebar"
 import { Menu, LogOut } from "lucide-react"
 import { Logo } from "@/components/Logo"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useMerchantSync } from "@/lib/services/useMerchantSync"
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
@@ -28,7 +28,7 @@ export default function PortalLayout({
   const [checking, setChecking] = useState(true)
   const [signOutOpen, setSignOutOpen] = useState(false)
   const { name } = useMerchantStore()
-  const { authenticated, user, logout: privyLogout } = usePrivy()
+  const { ready, authenticated, userId: currentUserId, email, logout } = useSession()
   const router = useRouter()
   const pathname = usePathname()
   const page = pageTitles[pathname]
@@ -38,13 +38,15 @@ export default function PortalLayout({
   const { loading: sincronizando, found: comercioEnLaBase } = useMerchantSync()
 
   useEffect(() => {
+    // Mientras Privy carga todavía no se sabe si hay sesión: sin esta espera,
+    // recargar una página del portal expulsaba al login.
+    if (!ready) return
     if (!authenticated) {
       router.replace("/login")
       return
     }
 
     const { userId: storedUserId } = useMerchantStore.getState()
-    const currentUserId = user?.id ?? ""
 
     if (storedUserId && storedUserId !== currentUserId) {
       useMerchantStore.getState().reset()
@@ -71,7 +73,7 @@ export default function PortalLayout({
     }
 
     setChecking(false)
-  }, [authenticated, router, user, sincronizando, comercioEnLaBase])
+  }, [ready, authenticated, router, currentUserId, sincronizando, comercioEnLaBase])
 
   if (checking) {
     return (
@@ -117,7 +119,7 @@ export default function PortalLayout({
               </div>
             </div>
             <span className="hidden sm:block text-[10px] text-on-surface-variant/60 font-mono">
-              {user?.email?.address ?? user?.google?.email ?? ""}
+              {email}
             </span>
             <button
               onClick={() => setSignOutOpen(true)}
@@ -137,7 +139,7 @@ export default function PortalLayout({
           description="You'll need to sign in again to access your POS terminal and dashboard."
           confirmLabel="Sign out"
           onConfirm={() => {
-            privyLogout()
+            logout()
             router.push("/")
           }}
         />
