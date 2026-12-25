@@ -3,11 +3,11 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
 import { Building2, ArrowRight, Globe, Mail, CheckCircle, Loader2 } from "lucide-react"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 import { z } from "zod"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { esStellar } from "@/lib/config"
-import { useCuentaDePago } from "@/lib/services/useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 
 const businessSchema = z.object({
   name: z
@@ -21,10 +21,10 @@ const businessSchema = z.object({
 export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
   const { setMerchant, setWalletAddress } = useMerchantStore()
   const cuentaDePago = useCuentaDePago()
-  const { user } = usePrivy()
+  const { email } = useSession()
   const [form, setForm] = useState({
     name: "",
-    email: user?.email?.address ?? user?.google?.email ?? "",
+    email,
     country: "Mexico",
   })
   const [status, setStatus] = useState<"idle" | "done">("idle")
