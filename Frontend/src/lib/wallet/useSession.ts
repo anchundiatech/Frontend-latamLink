@@ -25,8 +25,7 @@ export function useSession() {
   }
 }
 
-/** Abre el login. `loggingIn` vuelve a false si el usuario cierra la ventana. */
-export function useSessionLogin() {
+function usePrivyLogin() {
   const [loggingIn, setLoggingIn] = useState(false)
 
   // Privy's modal has no "closed by the user" state of its own — without
@@ -44,6 +43,14 @@ export function useSessionLogin() {
 
   return { login, loggingIn }
 }
+
+// Sin App ID no hay proveedor y `useLogin` lanza: cortaba el build entero.
+function useSinLogin() {
+  return { login: () => {}, loggingIn: false }
+}
+
+/** Abre el login. `loggingIn` vuelve a false si el usuario cierra la ventana. */
+export const useSessionLogin = config.privyAppId ? usePrivyLogin : useSinLogin
 
 /** Token de la sesión, para que un servidor compruebe quién llama. */
 export const getSessionToken = (): Promise<string | null> => getAccessToken()

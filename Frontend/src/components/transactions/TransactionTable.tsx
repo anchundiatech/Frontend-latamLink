@@ -2,6 +2,7 @@
 
 import { CheckCircle, Clock, XCircle, ArrowUpRight, RefreshCw, AlertCircle, ExternalLink } from "lucide-react"
 import { cn, formatDate, shortenAddress } from "@/lib/utils"
+import { filtrar, type Filtros } from "./filtros"
 import { useTransactions } from "@/lib/services/useTransactions"
 
 type TxStatus = "confirmed" | "pending" | "failed"
@@ -12,8 +13,9 @@ const statusConfig: Record<TxStatus, { icon: typeof CheckCircle; label: string; 
   failed: { icon: XCircle, label: "Failed", color: "text-error", bg: "bg-error/10" },
 }
 
-export function TransactionTable() {
-  const { transactions, loading, refresh } = useTransactions()
+export function TransactionTable({ filtros }: { filtros: Filtros }) {
+  const { transactions: todas, loading, refresh } = useTransactions()
+  const transactions = filtrar(todas, filtros)
 
   if (!transactions.length && !loading) {
     return (
@@ -21,7 +23,7 @@ export function TransactionTable() {
         <AlertCircle className="w-8 h-8 text-on-surface-variant mx-auto" />
         <p className="text-sm text-on-surface-variant">No transactions found</p>
         <p className="text-xs text-on-surface-variant/60">
-          Complete a payment to see it here.
+          {todas.length ? "Try changing the filters." : "Complete a payment to see it here."}
         </p>
         <button
           onClick={refresh}

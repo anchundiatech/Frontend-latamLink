@@ -3,6 +3,8 @@ import { Fraunces, DM_Sans } from "next/font/google"
 import Script from "next/script"
 
 import { PrivyProvider } from "@/lib/wallet/PrivyProvider"
+import { esStellar } from "@/lib/config"
+import { DespertarServicio } from "@/lib/stellar/DespertarServicio"
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider"
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration"
 
@@ -22,8 +24,7 @@ export const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "LatamLink Pay — Accept Stablecoin Payments in Minutes",
-  description:
-    "LatamLink Pay helps small businesses accept USDC, USDT, and SOL with instant settlement and no technical setup.",
+  description: `LatamLink Pay helps small businesses accept ${esStellar ? "USDC on Stellar" : "USDC, USDT, and SOL"} with instant settlement and no technical setup.`,
 
   icons: {
     icon: "/favicon.png",
@@ -84,6 +85,7 @@ export default function RootLayout({
       <body className="min-h-full bg-background text-text-primary font-body">
 
         <ServiceWorkerRegistration />
+        <DespertarServicio />
 
         <PrivyProvider>
 
