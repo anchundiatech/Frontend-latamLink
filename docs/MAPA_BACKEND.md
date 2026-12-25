@@ -109,7 +109,7 @@ El repo del frontend (GitHub `XxHugheadxX/Frontend-latamLink`, única rama:
 | `actions/treasuryStatus.ts` | Estado de esa tesorería | Reutilizable |
 | `anchor/client.ts` + `idl.ts` | Cliente Anchor: deriva merchant PDA con **owner = wallet del comercio**; scan de merchants para el admin | ⚠️ Conflicto de modelo |
 | `services/solanaPay.ts` + `useSolanaPay.ts` | QR Solana Pay de **transferencia directa** (`solana:` URL) con reference + watcher de confirmación | ⚠️ **Bypassa el contrato** |
-| `services/usePrivyWallet.ts`, `wallet/PrivyProvider.tsx` | Integración Privy | ✅ Alineado |
+| `lib/wallet/` | Integración Privy | ✅ Alineado |
 | `supabase/client.ts`, `store/*` | Persistencia UI (waitlist, sesión, txs) | ✅ Complementario |
 | `services/priceFeed.ts`, `retry.ts` | Utilidades con tests | ✅ Reutilizable |
 
