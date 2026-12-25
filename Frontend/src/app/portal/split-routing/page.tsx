@@ -2,8 +2,12 @@
 
 import { motion } from "framer-motion"
 import { GitBranch, Clock } from "lucide-react"
+import { SplitStellar } from "@/components/split-routing/SplitStellar"
+import { esStellar } from "@/lib/config"
 
 export default function SplitRoutingPage() {
+  if (esStellar) return <SplitStellar />
+
   return (
     <div className="max-w-2xl mx-auto">
       <motion.div

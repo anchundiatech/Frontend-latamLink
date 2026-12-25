@@ -1,7 +1,9 @@
 "use client"
 
 import { useCallback } from "react"
-import { useLinkAccount, usePrivy } from "@privy-io/react-auth"
+import { useLinkAccount } from "@privy-io/react-auth"
+import { cuentasDeRed, esEmbebida } from "./cuentas"
+import { useSession } from "./useSession"
 
 export interface WalletVinculada {
   address: string
@@ -9,15 +11,6 @@ export interface WalletVinculada {
   esDeLaCuenta: boolean
   cliente: string
 }
-
-interface CuentaVinculada {
-  type?: string
-  chainType?: string
-  address?: string
-  walletClientType?: string
-}
-
-const CLIENTES_EMBEBIDOS = new Set(["privy", "privy-v2"])
 
 /**
  * Wallets de Solana asociadas al comerciante, y la acción para sumar una propia.
@@ -30,18 +23,14 @@ const CLIENTES_EMBEBIDOS = new Set(["privy", "privy-v2"])
  * nada, ni siquiera con su propia wallet.
  */
 export function useWalletsVinculadas() {
-  const { user, ready } = usePrivy()
+  const { cuentas, ready } = useSession()
   const { linkWallet } = useLinkAccount()
 
-  const cuentas = (user?.linkedAccounts ?? []) as CuentaVinculada[]
-
-  const wallets: WalletVinculada[] = cuentas
-    .filter((c) => c.type === "wallet" && c.chainType === "solana" && c.address)
-    .map((c) => ({
-      address: c.address!,
-      esDeLaCuenta: CLIENTES_EMBEBIDOS.has(c.walletClientType ?? ""),
-      cliente: c.walletClientType ?? "desconocido",
-    }))
+  const wallets: WalletVinculada[] = cuentasDeRed(cuentas, "solana").map((c) => ({
+    address: c.address!,
+    esDeLaCuenta: esEmbebida(c),
+    cliente: c.walletClientType ?? "desconocido",
+  }))
 
   const vincular = useCallback(() => {
     linkWallet({ walletChainType: "solana-only" })

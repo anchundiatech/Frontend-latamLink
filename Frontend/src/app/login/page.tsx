@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { usePrivy, useLogin } from "@privy-io/react-auth"
+import { useSession, useSessionLogin } from "@/lib/wallet/useSession"
+import { elegirCuenta } from "@/lib/wallet/cuentas"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
 import { esStellar } from "@/lib/config"
@@ -15,24 +16,14 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 
 
 export default function LoginPage() {
-  const { authenticated, ready, user, logout } = usePrivy()
+  const { authenticated, ready, userId: currentUserId, email, cuentas, logout } = useSession()
+  const { login, loggingIn } = useSessionLogin()
   const router = useRouter()
-  const [loggingIn, setLoggingIn] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
   const { t } = useLanguage()
 
-  // Privy's modal has no "closed by the user" state of its own — without
-  // these callbacks, dismissing it (or it erroring out) left the button
-  // stuck on "Opening sign in window..." forever.
-  const { login } = useLogin({
-    onComplete: () => setLoggingIn(false),
-    onError: () => setLoggingIn(false),
-  })
-
-
   useEffect(() => {
     if (authenticated && ready) {
-      const currentUserId = user?.id ?? ""
       const { userId: storedUserId, isActive, walletAddress } = useMerchantStore.getState()
 
       if (storedUserId && storedUserId !== currentUserId) {
@@ -43,10 +34,9 @@ export default function LoginPage() {
       const store = useMerchantStore.getState()
       store.setMerchant({ userId: currentUserId || storedUserId })
 
-      // En Stellar la cuenta la informa el servicio: la de la sesión puede ser de
-      // otra red.
+      // En Stellar la cuenta la informa el servicio, recién cuando está activa.
       const resolvedAddress =
-        store.walletAddress || (esStellar ? "" : user?.wallet?.address) || ""
+        store.walletAddress || (esStellar ? null : elegirCuenta(cuentas, "solana")) || ""
       if (!store.walletAddress && resolvedAddress) {
         store.setWalletAddress(resolvedAddress)
       }
@@ -62,7 +52,7 @@ export default function LoginPage() {
       // El portal consulta el servicio y manda al onboarding si falta el alta.
       router.replace(esStellar || (store.isActive && resolvedAddress) ? "/portal/pos" : "/onboarding")
     }
-  }, [authenticated, ready, router, user])
+  }, [authenticated, ready, router, currentUserId, cuentas])
 
   if (authenticated && ready) {
     return (
@@ -88,7 +78,7 @@ export default function LoginPage() {
             </div>
             <div>
               <h1 className="text-headline-lg font-heading text-on-surface mb-1">Already Signed In</h1>
-              <p className="text-sm text-on-surface-variant break-all">{user?.email?.address ?? user?.google?.email ?? "Connected"}</p>
+              <p className="text-sm text-on-surface-variant break-all">{email || "Connected"}</p>
             </div>
             <Link
               href="/portal/pos"
@@ -155,10 +145,7 @@ export default function LoginPage() {
           <div className="glass-strong rounded-xl p-6 space-y-4">
             <button
               disabled={loggingIn}
-              onClick={() => {
-                setLoggingIn(true)
-                login()
-              }}
+              onClick={login}
               className="w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

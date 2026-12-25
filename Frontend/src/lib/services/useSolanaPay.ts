@@ -10,19 +10,23 @@ import { convertUsdToToken, getSolUsdPrice, roundDownToLamports } from "./priceF
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
 import { config } from "@/lib/config"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 import type { Cobro } from "@/lib/payments/cobro"
 import { PAYMENT_WATCH_TIMEOUT_MS, type PaymentStatus } from "@/lib/payments/paymentStatus"
 
 const connection = new Connection(config.rpcEndpoint, "confirmed")
 
 export function useSolanaPay(): Cobro {
-  const { name, merchantPda, walletAddress } = useMerchantStore()
+  const { name, merchantPda } = useMerchantStore()
+  const cuentaDePago = useCuentaDePago()
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("idle")
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
   const [cryptoAmount, setCryptoAmount] = useState<number | null>(null)
   const watcherRef = useRef<{ stop: () => void } | null>(null)
   const currentAmountRef = useRef(0)
   const currentMintRef = useRef<string | null>(null)
+  // Dueño con el que se armó el QR: el registro del cobro tiene que coincidir.
+  const currentRecipientRef = useRef<string | null>(null)
 
   const stopWatching = useCallback(() => {
     watcherRef.current?.stop()
@@ -43,7 +47,7 @@ export function useSolanaPay(): Cobro {
       // El cobro se arma contra el comercio on-chain: sin él no hay reparto
       // posible, así que no se genera un QR que cobraría de más y repartiría
       // de menos.
-      if (!merchantPda || !walletAddress) {
+      if (!merchantPda || !cuentaDePago) {
         return {
           reference: null,
           paymentUrl: null,
@@ -97,8 +101,10 @@ export function useSolanaPay(): Cobro {
       // wallet-adapter que sí soporte ese flujo.
       currentMintRef.current = token === "usdc" ? backendConfig.paymentTokenMint : config.solMint
 
+      currentRecipientRef.current = cuentaDePago
+
       const url = encodeURL({
-        recipient: walletAddress as Address,
+        recipient: cuentaDePago as Address,
         amount: cryptoEquivalent,
         splToken: token === "usdc" ? (backendConfig.paymentTokenMint as Address) : undefined,
         reference: ref.publicKey.toBase58() as Address,
@@ -114,7 +120,7 @@ export function useSolanaPay(): Cobro {
         error: null,
       }
     },
-    [merchantPda, walletAddress, name, stopWatching]
+    [merchantPda, cuentaDePago, name, stopWatching]
   )
 
   const startWatching = useCallback(
@@ -135,7 +141,8 @@ export function useSolanaPay(): Cobro {
           // relayer), nadie más avisa que pasó: se lo contamos al backend para
           // que quede en el historial. No bloquea la UI si falla — el pago ya
           // se confirmó on-chain, esto es solo para que aparezca en la lista.
-          const { merchantPda: pda, walletAddress: owner } = useMerchantStore.getState()
+          const { merchantPda: pda } = useMerchantStore.getState()
+          const owner = currentRecipientRef.current
           const mint = currentMintRef.current
           if (pda && owner && mint) {
             fetch("/api/payments/confirm", {
@@ -169,6 +176,7 @@ export function useSolanaPay(): Cobro {
     cryptoAmount,
     missingAmount: null,
     explorerUrl: null,
+    split: null,
     watchTimeoutMs: PAYMENT_WATCH_TIMEOUT_MS,
     generateUrl,
     startWatching,

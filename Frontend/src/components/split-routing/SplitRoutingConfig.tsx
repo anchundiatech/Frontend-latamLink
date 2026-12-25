@@ -6,15 +6,16 @@ import { motion } from "framer-motion"
 import { toast } from "sonner"
 import { PublicKey } from "@solana/web3.js"
 import { WalletDestinationCard } from "./WalletDestinationCard"
+import { rebalancear } from "@/lib/payments/rebalancear"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCreateMerchant } from "@/lib/services/useCreateMerchant"
-import { useWalletsVinculadas } from "@/lib/services/useWalletsVinculadas"
+import { useWalletsVinculadas } from "@/lib/wallet/useWalletsVinculadas"
 import { useUpdateMerchantConfig } from "@/lib/services/useUpdateMerchantConfig"
 
 const cardColors = ["#a855f7", "#2dd4bf", "#adc6ff"]
 
 export function SplitRoutingConfig() {
-  const { destinations, merchantPda, addDestination, removeDestination, updateDestination } =
+  const { destinations, merchantPda, addDestination, removeDestination, setMerchant } =
     useMerchantStore()
   const [newLabel, setNewLabel] = useState("")
   const [newAddress, setNewAddress] = useState("")
@@ -63,36 +64,8 @@ export function SplitRoutingConfig() {
     toast.success("Recipient added")
   }
 
-  // Moving one slider rebalances the rest proportionally so the total always
-  // stays at 100% — the merchant never has to do the arithmetic by hand.
   const handlePercentageChange = (id: string, value: number) => {
-    const others = destinations.filter((d) => d.id !== id)
-    if (others.length === 0) {
-      updateDestination(id, { percentage: value })
-      return
-    }
-
-    const remaining = 100 - value
-    const othersTotal = others.reduce((sum, d) => sum + d.percentage, 0)
-
-    let allocated = 0
-    others.forEach((d, i) => {
-      let share: number
-      if (i === others.length - 1) {
-        share = remaining - allocated
-      } else {
-        // floor keeps the running total under `remaining`, so the last
-        // destination can always absorb the exact difference.
-        share =
-          othersTotal > 0
-            ? Math.floor((d.percentage / othersTotal) * remaining)
-            : Math.floor(remaining / others.length)
-        allocated += share
-      }
-      updateDestination(d.id, { percentage: Math.max(0, share) })
-    })
-
-    updateDestination(id, { percentage: value })
+    setMerchant({ destinations: rebalancear(destinations, id, value) })
   }
 
   const handleSave = async () => {

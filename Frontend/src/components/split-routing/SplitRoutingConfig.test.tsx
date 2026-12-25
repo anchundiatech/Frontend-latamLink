@@ -20,7 +20,7 @@ vi.mock("@/lib/services/useCreateMerchant", () => ({
 }))
 
 // Las billeteras vinculadas son opcionales; en los tests no hay ninguna.
-vi.mock("@/lib/services/useWalletsVinculadas", () => ({
+vi.mock("@/lib/wallet/useWalletsVinculadas", () => ({
   useWalletsVinculadas: () => ({ wallets: [], vincular: vi.fn(), listo: true }),
 }))
 
