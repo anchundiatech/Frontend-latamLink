@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
 import { stellarApi } from "./api"
@@ -9,8 +9,7 @@ import { useStellarSigner } from "./useStellarSigner"
 
 /** Versión Stellar de useMerchantSync: trae el comercio desde el servicio. */
 export function useStellarMerchantSync() {
-  const { user } = usePrivy()
-  const userId = user?.id
+  const { userId } = useSession()
   // Arranca cargando: el portal no debe decidir nada antes de la respuesta.
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
