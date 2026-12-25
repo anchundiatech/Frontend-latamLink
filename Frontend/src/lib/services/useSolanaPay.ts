@@ -5,6 +5,7 @@ import { PublicKey, Connection } from "@solana/web3.js"
 import { encodeURL } from "@solana/pay"
 import type { Address } from "@solana/kit"
 import { generateReferenceKey, watchForPayment } from "./solanaPay"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import { fetchBackendConfig } from "./useBackendConfig"
 import { convertUsdToToken, getSolUsdPrice, roundDownToLamports } from "./priceFeed"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
@@ -145,7 +146,7 @@ export function useSolanaPay(): Cobro {
           const owner = currentRecipientRef.current
           const mint = currentMintRef.current
           if (pda && owner && mint) {
-            fetch("/api/payments/confirm", {
+            fetchConSesion("/api/payments/confirm", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({

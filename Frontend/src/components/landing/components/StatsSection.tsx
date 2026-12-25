@@ -1,6 +1,7 @@
 "use client"
 
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
+import { esStellar } from "@/lib/config"
 
 export default function StatsSection() {
   const { t } = useLanguage()
@@ -22,7 +23,8 @@ export default function StatsSection() {
 
         <div>
           <div className="font-heading text-6xl tracking-tight">
-            &lt;3<span className="text-primary">s</span>
+            {/* Stellar cierra un bloque cada 5 segundos, aproximadamente. */}
+            {esStellar ? "~5" : "<3"}<span className="text-primary">s</span>
           </div>
 
           <p className="text-text-secondary mt-3">
@@ -32,7 +34,7 @@ export default function StatsSection() {
 
         <div>
           <div className="font-heading text-6xl tracking-tight">
-            0<span className="text-primary"> SOL</span>
+            0<span className="text-primary"> {esStellar ? "XLM" : "SOL"}</span>
           </div>
 
           <p className="text-text-secondary mt-3">

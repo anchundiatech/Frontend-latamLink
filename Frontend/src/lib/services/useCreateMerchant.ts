@@ -2,6 +2,7 @@
 
 import { useCallback } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { useFetchConSesion } from "./useFetchConSesion"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
 import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 import { esStellar } from "@/lib/config"
@@ -34,6 +35,7 @@ function useSolanaCreateMerchant() {
   // La cuenta de pago sale de la sesión: Privy la crea al entrar con Google y
   // el comerciante no conecta nada.
   const cuentaDePago = useCuentaDePago()
+  const fetchConSesion = useFetchConSesion()
 
   const create = useCallback(async (): Promise<CreatedMerchant> => {
     if (!cuentaDePago) {
@@ -60,7 +62,7 @@ function useSolanaCreateMerchant() {
       throw new Error("Configurá al menos un destino con su porcentaje")
     }
 
-    const res = await fetch("/api/merchants", {
+    const res = await fetchConSesion("/api/merchants", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -69,8 +71,6 @@ function useSolanaCreateMerchant() {
         paymentTokenMint: config.paymentTokenMint,
         destinations: active.map((d) => d.address.trim()),
         percentages: active.map((d) => d.percentage),
-        feeBps: store.feeBps ?? 0,
-        posFeeBps: store.posFeeBps ?? 0,
         // El comercio escribe "1" pensando en 1 USDC; on-chain son millonésimas.
         minPaymentAmount: toMinimalUnits(store.minPaymentAmount || 0, config.tokenDecimals),
         // Identidad del comerciante: con esta wallet recupera su comercio
@@ -99,7 +99,7 @@ function useSolanaCreateMerchant() {
     })
 
     return created
-  }, [cuentaDePago])
+  }, [cuentaDePago, fetchConSesion])
 
   return { create }
 }

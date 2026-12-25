@@ -6,7 +6,7 @@
 | Archivo | Responsabilidad |
 |---|---|
 | `PrivyProvider.tsx` | Configura Privy y envuelve la app |
-| `useSession.ts` | Quién es el usuario: sesión, login, logout y token. Nada de wallets |
+| `useSession.ts` | Quién es el usuario: sesión, login, logout y tokens. Nada de wallets |
 | `cuentas.ts` | Qué dirección usar en cada red. Funciones puras, con tests |
 | `useCuentaDePago.ts` | Dirección donde cobra el comercio en la red activa |
 | `useWalletsVinculadas.ts` | Wallets de Solana vinculadas por el comerciante |

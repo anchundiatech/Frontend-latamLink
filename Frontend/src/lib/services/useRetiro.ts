@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react"
 import { Transaction } from "@solana/web3.js"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
 import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
 import { useSolanaWallet } from "@/lib/wallet/solana/useSolanaWallet"
@@ -33,7 +34,7 @@ export function useRetiro() {
       const config = await fetchBackendConfig()
       if (!config.paymentTokenMint) throw new Error("El servicio de pagos no está configurado")
 
-      const build = await fetch("/api/payouts/build", {
+      const build = await fetchConSesion("/api/payouts/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -59,7 +60,7 @@ export function useRetiro() {
 
       setEstado("enviando")
       try {
-        const res = await fetch("/api/payouts/submit", {
+        const res = await fetchConSesion("/api/payouts/submit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

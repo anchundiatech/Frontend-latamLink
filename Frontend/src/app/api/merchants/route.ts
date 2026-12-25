@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { config } from "@/lib/config"
+import { conSesion, exigirWalletPropia } from "@/lib/api/session"
 import { RelayerError, callRelayer, type CreatedMerchant } from "@/lib/api/relayer"
 import {
   CatalogError,
@@ -18,8 +20,6 @@ const createMerchantBodySchema = z.object({
   paymentTokenMint: z.string().min(32),
   destinations: z.array(z.string().min(32)).min(1).max(10),
   percentages: z.array(z.number().int().min(0).max(100)).min(1).max(10),
-  feeBps: z.number().int().min(0).max(10_000),
-  posFeeBps: z.number().int().min(0).max(10_000),
   minPaymentAmount: z.union([z.string(), z.number()]),
   ownerPubkey: z.string().min(32),
   email: z.string().email().optional(),
@@ -37,7 +37,8 @@ interface CreateMerchantResponse extends CreatedMerchant {
 // Alta de comercio: el on-chain manda, Postgres es una copia para reportes.
 // Si el on-chain sale bien pero la base falla, igual respondemos éxito con un
 // `warning` — deshacer una alta on-chain no es viable y el comercio ya existe.
-export async function POST(request: Request) {
+// Las comisiones las pone el servidor: el comercio no las elige.
+export const POST = conSesion(async (request, sesion) => {
   let body: unknown
   try {
     body = await request.json()
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Datos de comercio inválidos o incompletos" }, { status: 400 })
   }
   const input = parsed.data
+  exigirWalletPropia(sesion, input.ownerPubkey)
 
   if (input.destinations.length !== input.percentages.length) {
     return NextResponse.json(
@@ -69,8 +71,8 @@ export async function POST(request: Request) {
         destinations: input.destinations,
         percentages: input.percentages,
         posTerminalId: input.posTerminalId,
-        feeBps: input.feeBps,
-        posFeeBps: input.posFeeBps,
+        feeBps: config.defaultFeeBps,
+        posFeeBps: config.defaultPosFeeBps,
         minPaymentAmount: input.minPaymentAmount,
       },
     })
@@ -105,8 +107,8 @@ export async function POST(request: Request) {
       pdaPaymentVault: onchain.vault,
       pdaGasVault: onchain.gasVault,
       name: input.name,
-      feeBps: input.feeBps,
-      posFeeBps: input.posFeeBps,
+      feeBps: config.defaultFeeBps,
+      posFeeBps: config.defaultPosFeeBps,
       minPaymentAmount: String(input.minPaymentAmount),
       isActive: true,
     })
@@ -133,18 +135,19 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(response)
-}
+})
 
 const ownerQuerySchema = z.object({ owner: z.string().min(32) })
 
 // Recupera el comercio de un dueño al iniciar sesión, para que no dependa de
 // lo que haya quedado guardado en ese navegador.
-export async function GET(request: Request) {
+export const GET = conSesion(async (request, sesion) => {
   const params = new URL(request.url).searchParams
   const parsed = ownerQuerySchema.safeParse({ owner: params.get("owner") ?? "" })
   if (!parsed.success) {
     return NextResponse.json({ error: "Falta el parámetro owner" }, { status: 400 })
   }
+  exigirWalletPropia(sesion, parsed.data.owner)
 
   try {
     const owner = await getMerchantsByOwner(parsed.data.owner)
@@ -153,4 +156,4 @@ export async function GET(request: Request) {
     const status = error instanceof CatalogError ? error.status : 500
     return NextResponse.json({ error: (error as Error).message }, { status })
   }
-}
+})

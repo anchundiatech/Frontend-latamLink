@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { getAccessToken, useLogin, usePrivy } from "@privy-io/react-auth"
+import { getAccessToken, getIdentityToken, useLogin, usePrivy, useUser } from "@privy-io/react-auth"
 import { config } from "@/lib/config"
 import type { CuentaVinculada } from "./cuentas"
 
@@ -47,3 +47,9 @@ export function useSessionLogin() {
 
 /** Token de la sesión, para que un servidor compruebe quién llama. */
 export const getSessionToken = (): Promise<string | null> => getAccessToken()
+
+/** Token con las cuentas vinculadas, para que las rutas `/api` sepan de quién es cada comercio. */
+export const getTokenDeIdentidad = (): Promise<string | null> => getIdentityToken()
+
+/** Vuelve a pedir los datos del usuario, por ejemplo tras crearle una cuenta. */
+export const useRenovarSesion = () => useUser().refreshUser
