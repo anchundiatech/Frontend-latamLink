@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 import { ShieldCheck, Menu } from "lucide-react"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
 import { Logo } from "@/components/Logo"
@@ -24,12 +24,12 @@ export default function AdminProtectedLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { ready, authenticated, user, logout } = usePrivy()
+  const { ready, authenticated, email: sessionEmail, logout } = useSession()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
 
-  const email = (user?.email?.address ?? user?.google?.email ?? "").toLowerCase()
+  const email = sessionEmail.toLowerCase()
   const isAdmin = ready && authenticated && adminEmails.includes(email)
 
   useEffect(() => {
