@@ -11,6 +11,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE, USDC } from "./config.js";
 import { formatAmount } from "./amounts.js";
+import type { Envio } from "./splits.js";
 
 /** Vida de una transacción armada: alcanza para firmar y acota los reintentos. */
 export const TX_TIMEOUT_S = 180;
@@ -82,6 +83,55 @@ export function buildPayout(
   }
   if (params.memo) tx.addMemo(Memo.text(params.memo));
   return tx.setTimeout(TX_TIMEOUT_S).build();
+}
+
+/** Vida del pago de un cliente: conecta su wallet y revisa antes de firmar. */
+export const CHECKOUT_TIMEOUT_S = 300;
+
+export interface PagoRepartido {
+  envios: Envio[];
+  comision: bigint;
+  platform: string;
+  memo: string;
+}
+
+function conReparto(tx: TransactionBuilder, pago: PagoRepartido): TransactionBuilder {
+  const envios = [...pago.envios, { address: pago.platform, amount: pago.comision }];
+  for (const { address, amount } of envios) {
+    if (amount === 0n) continue;
+    tx.addOperation(
+      Operation.payment({ destination: address, asset: USDC, amount: formatAmount(amount) }),
+    );
+  }
+  return tx.addMemo(Memo.text(pago.memo));
+}
+
+/** Pago del cliente: un envío por destino, todos en la misma transacción. */
+export function buildSplitPayment(cliente: Account, pago: PagoRepartido): Transaction {
+  return conReparto(builder(cliente, BASE_FEE), pago).setTimeout(CHECKOUT_TIMEOUT_S).build();
+}
+
+/**
+ * Comprueba que lo firmado sea exactamente el reparto esperado. No compara campo
+ * por campo: arma de nuevo la transacción con los datos que sí elige el cliente
+ * (cuenta, secuencia, vencimiento y comisión de red) y exige el mismo hash.
+ */
+export function esPagoRepartido(tx: Transaction, pago: PagoRepartido): boolean {
+  const vence = Number(tx.timeBounds?.maxTime ?? 0);
+  const ahora = Date.now() / 1000;
+  // Con vencimiento lejano, un envío incierto dejaría el cobro trabado.
+  if (vence <= ahora || vence > ahora + CHECKOUT_TIMEOUT_S + 60) return false;
+  if (tx.operations.length === 0 || tx.source.startsWith("M")) return false;
+
+  const esperada = conReparto(
+    new TransactionBuilder(new Account(tx.source, (BigInt(tx.sequence) - 1n).toString()), {
+      fee: (BigInt(tx.fee) / BigInt(tx.operations.length)).toString(),
+      networkPassphrase: NETWORK_PASSPHRASE,
+      timebounds: tx.timeBounds,
+    }),
+    pago,
+  ).build();
+  return hashHex(esperada) === hashHex(tx);
 }
 
 export function parseTransaction(xdr: string): Transaction {

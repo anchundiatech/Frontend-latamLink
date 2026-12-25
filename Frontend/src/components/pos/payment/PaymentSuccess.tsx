@@ -8,20 +8,23 @@ interface PaymentSuccessProps {
   onDone: () => void
   /** Comprobante público. Con él, el cobro llegó entero a la cuenta del comercio. */
   explorerUrl?: string | null
+  split?: { label: string; amount: number }[] | null
 }
 
-export function PaymentSuccess({ onDone, explorerUrl }: PaymentSuccessProps) {
+export function PaymentSuccess({ onDone, explorerUrl, split }: PaymentSuccessProps) {
   const [show, setShow] = useState(false)
+  const conReparto = !!split?.length
 
   useEffect(() => {
     const t1 = setTimeout(() => setShow(true), 300)
     // Auto-dismiss as a fallback; the button below closes it immediately.
-    const t2 = setTimeout(() => onDone(), 5000)
+    // El detalle del reparto necesita más tiempo de lectura.
+    const t2 = setTimeout(() => onDone(), conReparto ? 15_000 : 5000)
     return () => {
       clearTimeout(t1)
       clearTimeout(t2)
     }
-  }, [onDone])
+  }, [onDone, conReparto])
 
   return (
     <AnimatePresence>
@@ -62,8 +65,20 @@ export function PaymentSuccess({ onDone, explorerUrl }: PaymentSuccessProps) {
               className="flex items-center justify-center gap-2 text-sm text-on-surface-variant mb-6"
             >
               <PartyPopper className="w-4 h-4 text-warning" />
-              <span>{explorerUrl ? "The money is in your account" : "Funds distributed to your accounts"}</span>
+              <span>{explorerUrl && !conReparto
+                  ? "The money is in your account"
+                  : "Funds distributed to your accounts"}</span>
             </motion.div>
+            {conReparto && (
+              <dl className="glass rounded-lg p-3 mb-6 text-xs space-y-2">
+                {split.map((s) => (
+                  <div key={s.label} className="flex items-center justify-between">
+                    <dt className="text-on-surface-variant">{s.label}</dt>
+                    <dd className="text-on-surface font-heading">{Number(s.amount.toFixed(4))} USDC</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {explorerUrl && (
               <a
                 href={explorerUrl}

@@ -28,7 +28,11 @@ export interface StellarCharge {
   status: "PENDING" | "UNDERPAID" | "PAID"
   amount: string
   received: string
-  uri: string
+  /** Contenido del QR estándar. Null si hay reparto: se paga en /pay/:id. */
+  uri: string | null
+  splits: { label: string; amount: string }[] | null
+  /** Comisión de la plataforma incluida en el reparto. */
+  fee: string
   createdAt: string
   paidAt: string | null
   payments: { txHash: string; explorerUrl: string; payer: string; amount: string }[]
@@ -41,16 +45,46 @@ export interface StellarMe {
   balance: string | null
 }
 
+export interface StellarSplit {
+  label: string
+  address: string
+  percentage: number
+}
+
+/** Lo que ve el cliente en la página de cobro. */
+export interface Checkout {
+  id: string
+  merchant: string
+  amount: string
+  concept: string | null
+  accounts: number
+  status: "PENDING" | "PROCESSING" | "PAID"
+  explorerUrl: string | null
+}
+
+export interface PagoArmado {
+  xdr: string
+  networkPassphrase: string
+  expiresAt: string
+}
+
 async function llamar<T>(ruta: string, body?: unknown): Promise<T> {
   const token = await getAccessToken()
   if (!token) throw new Error("Tu sesión expiró. Volvé a iniciar sesión.")
+  return pedir<T>(ruta, body, { Authorization: `Bearer ${token}` })
+}
 
+async function pedir<T>(
+  ruta: string,
+  body?: unknown,
+  headers: Record<string, string> = {}
+): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${config.stellarApiUrl}/stellar${ruta}`, {
       method: body === undefined ? "GET" : "POST",
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...headers,
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -73,8 +107,19 @@ export const stellarApi = {
   cobros: () => llamar<StellarCharge[]>("/charges"),
   crearRetiro: (destination: string, amount: string, memo?: string) =>
     llamar<IntentParaFirmar>("/payouts", { destination, amount, memo: memo || undefined }),
+  splits: () => llamar<StellarSplit[]>("/splits"),
+  guardarSplits: (splits: StellarSplit[]) => llamar<StellarSplit[]>("/splits", { splits }),
   retiros: () => llamar<StellarIntent[]>("/payouts"),
   enviar: (id: string, signature: string) =>
     llamar<StellarIntent>(`/intents/${id}/submit`, { signature }),
   intent: (id: string) => llamar<StellarIntent>(`/intents/${id}`),
+}
+
+/** Página de cobro: la usa el cliente, sin sesión. */
+export const checkoutApi = {
+  ver: (id: string) => pedir<Checkout>(`/checkout/${encodeURIComponent(id)}`),
+  armar: (id: string, address: string) =>
+    pedir<PagoArmado>(`/checkout/${encodeURIComponent(id)}/transaction`, { address }),
+  enviar: (id: string, signedXdr: string) =>
+    pedir<Checkout>(`/checkout/${encodeURIComponent(id)}/submit`, { signedXdr }),
 }

@@ -85,11 +85,15 @@ pnpm run e2e:stellar     # recorrido completo contra testnet
 | POST | `/stellar/charges` | Crea un cobro: `{amount, concept?}`; devuelve `uri` para el QR |
 | GET | `/stellar/charges/:id` | Estado del cobro, releyendo la red |
 | POST | `/stellar/payouts` | Arma un retiro: `{destination, amount, memo?}` |
+| GET/POST | `/stellar/splits` | Reparto automático: `{splits: [{label, address, percentage}]}`; vacío lo desactiva |
+| GET | `/stellar/checkout/:id` | Cobro con reparto, para el cliente (público) |
+| POST | `/stellar/checkout/:id/transaction` | Arma el pago del cliente: `{address}` (público) |
+| POST | `/stellar/checkout/:id/submit` | Verifica y envía lo firmado: `{signedXdr}` (público) |
 | POST | `/stellar/intents/:id/submit` | Envía lo armado: `{signature}` |
 | GET | `/stellar/intents/:id` | Cómo terminó una activación o un retiro |
 
 `GET /stellar/charges` y `GET /stellar/payouts` devuelven el historial. Salvo
-`config`, todas exigen `Authorization: Bearer <access token de Privy>`.
+`config` y `checkout`, todas exigen `Authorization: Bearer <access token de Privy>`.
 
 - **El servidor arma la transacción y el cliente devuelve solo la firma** de
   `hashToSign` (Ed25519, 64 bytes en hex): nadie puede cambiar lo que la
@@ -97,7 +101,11 @@ pnpm run e2e:stellar     # recorrido completo contra testnet
 - **Los montos son texto decimal** (`"2.5"`). Stellar usa 7 decimales, no 6.
 - **Si un envío queda en `SUBMITTED`**, la red no respondió a tiempo: hay que
   consultar el intent, nunca armar otro.
-- La comisión de la plataforma se cobra al retirar.
+- La comisión de la plataforma se cobra al retirar. Con reparto, lo que va a
+  terceros la paga en el momento del cobro, porque nunca pasa por un retiro.
+- **Reparto**: un envío por destino en la misma transacción, así que llegan todos
+  o ninguno. El servidor rearma la transacción firmada y compara el hash antes de
+  enviarla: el cliente no puede cambiar montos ni destinos.
 
 ## Notas
 

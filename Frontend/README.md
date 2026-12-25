@@ -192,6 +192,9 @@ el mismo App ID de Privy, y `NEXT_PUBLIC_STELLAR_API_URL` apuntando a él.
 - `src/lib/stellar/` implementa los mismos hooks que la versión de Solana; las
   pantallas no saben sobre qué red cobran.
 - El navegador nunca informa un pago: pregunta y el servicio lee la red.
+- Con reparto automático (Split Routing), el QR abre `/pay/:id`: el cliente paga
+  con Freighter o Albedo y el dinero llega a todas las cuentas en una sola
+  transacción.
 
 ## Paleta y diseño
 

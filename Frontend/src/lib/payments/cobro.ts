@@ -20,6 +20,8 @@ export interface Cobro {
   missingAmount: number | null
   /** Comprobante público del pago. */
   explorerUrl: string | null
+  /** Cómo se repartió el cobro, si el comercio tiene reparto automático. */
+  split: { label: string; amount: number }[] | null
   watchTimeoutMs: number
   generateUrl: (
     usdAmount: number,

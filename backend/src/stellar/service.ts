@@ -14,7 +14,8 @@ import {
   PLATFORM_FEE_BPS,
   platformKeypair,
 } from "./config.js";
-import { StellarError } from "./errors.js";
+import { exigirDestinosListos, guardarEnvios, leerEnvios, resolverPagoEnviado } from "./checkout.js";
+import { StellarError, mensajeDeRechazo } from "./errors.js";
 import {
   type SubmitResult,
   findTransaction,
@@ -23,6 +24,7 @@ import {
   paymentsSince,
   submit,
 } from "./network.js";
+import { type Destino, repartir } from "./splits.js";
 import {
   TX_TIMEOUT_S,
   attachSignature,
@@ -79,13 +81,21 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
     concept: cobro.concept,
     memo: cobro.memo,
     address: cobro.address,
-    uri: buildPayUri({
-      destination: cobro.address,
-      // Con un pago incompleto, el QR pide solo lo que falta.
-      amount: cobro.status === "UNDERPAID" ? cobro.amount - cobro.received : cobro.amount,
-      memo: cobro.memo,
-      message: cobro.concept ?? undefined,
-    }),
+    // El QR estándar admite un solo destino: con reparto se paga en la página
+    // de cobro (/checkout/:id).
+    uri: cobro.splits
+      ? null
+      : buildPayUri({
+          destination: cobro.address,
+          // Con un pago incompleto, el QR pide solo lo que falta.
+          amount: cobro.status === "UNDERPAID" ? cobro.amount - cobro.received : cobro.amount,
+          memo: cobro.memo,
+          message: cobro.concept ?? undefined,
+        }),
+    splits: cobro.splits
+      ? leerEnvios(cobro).map((e) => ({ label: e.label, amount: formatAmount(e.amount) }))
+      : null,
+    fee: formatAmount(cobro.splitFee),
     createdAt: cobro.createdAt,
     paidAt: cobro.paidAt,
     payments: cobro.payments.map((p) => ({
@@ -258,16 +268,6 @@ function fallar(intent: StellarIntent, error: string): Promise<StellarIntent> {
   });
 }
 
-function mensajeDeRechazo(codigos: string[]): string {
-  if (codigos.includes("tx_bad_seq")) return "Hubo otra operación al mismo tiempo. Probá de nuevo.";
-  if (codigos.includes("tx_too_late")) return "La operación venció. Probá de nuevo.";
-  if (codigos.includes("op_underfunded")) return "Saldo insuficiente";
-  if (codigos.includes("op_no_trust") || codigos.includes("op_no_destination")) {
-    return "La cuenta de destino no puede recibir USDC en Stellar";
-  }
-  return "La red rechazó la operación";
-}
-
 async function aplicarResultado(intent: StellarIntent, r: SubmitResult): Promise<StellarIntent> {
   if (r.estado === "confirmada") return confirmar(intent);
   if (r.estado === "incierta") return intent;
@@ -335,10 +335,49 @@ export async function refreshIntent(userId: string, id: string) {
   return vistaIntent(intent);
 }
 
+// ── Reparto ──
+
+function leerDestinos(merchantId: string): Promise<Destino[]> {
+  return prisma.stellarSplit.findMany({
+    where: { merchantId },
+    orderBy: { position: "asc" },
+    select: { label: true, address: true, percentage: true },
+  });
+}
+
+export async function getSplits(userId: string) {
+  return leerDestinos((await comercioActivo(userId)).id);
+}
+
+/** Reemplaza el reparto completo. Una lista vacía lo desactiva. */
+export async function setSplits(userId: string, destinos: Destino[]) {
+  const merchant = await comercioActivo(userId);
+  await exigirDestinosListos(destinos);
+  // Todo a la cuenta propia es lo mismo que no repartir: se cobra con QR común.
+  const soloPropia = destinos.length === 1 && destinos[0]!.address === merchant.address;
+  await prisma.$transaction([
+    prisma.stellarSplit.deleteMany({ where: { merchantId: merchant.id } }),
+    prisma.stellarSplit.createMany({
+      data: soloPropia ? [] : destinos.map((d, position) => ({ ...d, position, merchantId: merchant.id })),
+    }),
+  ]);
+  return leerDestinos(merchant.id);
+}
+
 // ── Cobros ──
 
 export async function createCharge(userId: string, input: { amount: bigint; concept?: string }) {
   const merchant = await comercioActivo(userId);
+  const destinos = await leerDestinos(merchant.id);
+  const conReparto = destinos.length > 0;
+  const { envios, comision } = conReparto
+    ? repartir(input.amount, destinos, merchant.address, PLATFORM_FEE_BPS)
+    : { envios: [], comision: 0n };
+  if (envios.some((e) => e.amount <= 0n)) {
+    throw new StellarError(422, "El monto es demasiado chico para repartirlo");
+  }
+  if (conReparto) await exigirDestinosListos(destinos);
+
   const cobro = await prisma.stellarCharge.create({
     data: {
       merchantId: merchant.id,
@@ -346,7 +385,9 @@ export async function createCharge(userId: string, input: { amount: bigint; conc
       amount: input.amount,
       concept: input.concept,
       memo: newMemo(),
-      cursor: await latestCursor(merchant.address),
+      cursor: conReparto ? "0" : await latestCursor(merchant.address),
+      splits: conReparto ? guardarEnvios(envios) : undefined,
+      splitFee: comision,
     },
     include: { payments: true },
   });
@@ -365,6 +406,12 @@ export async function getCharge(userId: string, id: string) {
   });
   if (!cobro) throw new StellarError(404, "No encontramos ese cobro");
   if (cobro.status === "PAID") return vistaCobro(cobro);
+  if (cobro.splits) {
+    await resolverPagoEnviado(cobro);
+    return vistaCobro(
+      await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
+    );
+  }
 
   const { pagos, cursor } = await paymentsSince(cobro.address, cobro.cursor);
   if (cursor === cobro.cursor) return vistaCobro(cobro);
