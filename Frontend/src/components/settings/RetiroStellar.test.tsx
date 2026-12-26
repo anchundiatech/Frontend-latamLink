@@ -17,7 +17,7 @@ vi.mock("@/lib/stellar/useStellarSigner", () => ({
 describe("RetiroStellar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    m.me.mockResolvedValue({ balance: "10.0000000" })
+    m.me.mockResolvedValue({ available: "10.0000000" })
     m.retiros.mockResolvedValue([])
     m.crearRetiro.mockResolvedValue({
       id: "i1",

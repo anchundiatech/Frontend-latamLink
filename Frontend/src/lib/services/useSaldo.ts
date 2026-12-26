@@ -64,7 +64,7 @@ function useSaldoStellar() {
     setLoading(true)
     stellarApi
       .me()
-      .then((me) => activo && setBalance(me.balance === null ? null : Number(me.balance)))
+      .then((me) => activo && setBalance(me.available === null ? null : Number(me.available)))
       .catch(() => activo && setBalance(null))
       .finally(() => activo && setLoading(false))
     return () => {

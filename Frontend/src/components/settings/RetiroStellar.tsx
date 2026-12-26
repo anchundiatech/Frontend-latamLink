@@ -44,7 +44,7 @@ export function RetiroStellar() {
       stellarApi.me().catch(() => null),
       stellarApi.retiros().catch(() => null),
     ])
-    if (me) setSaldo(me.balance)
+    if (me) setSaldo(me.available)
     if (lista) setRetiros(lista)
   }, [])
 
