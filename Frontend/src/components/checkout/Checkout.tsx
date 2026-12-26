@@ -34,8 +34,10 @@ export function Checkout({ id }: { id: string }) {
   const [paso, setPaso] = useState<"libre" | "wallet" | "enviando">("libre")
   const [error, setError] = useState<string | null>(null)
   const [emailBusy, setEmailBusy] = useState(false)
-  // Without Privy there is no email sign-in, so wallets are the only way.
-  const [showWallets, setShowWallets] = useState(!config.privyAppId)
+  // Albedo is the hardest one for a newcomer, so it stays behind a tap unless
+  // there is no email sign-in to offer instead.
+  const [showAll, setShowAll] = useState(!config.privyAppId)
+  const offered = (wallets ?? []).filter((w) => showAll || w.id !== "albedo")
   // Albedo no avisa si el cliente cierra su ventana. "Cancelar" cambia el turno
   // y una respuesta de un turno anterior se descarta.
   const turno = useRef(0)
@@ -205,17 +207,11 @@ export function Checkout({ id }: { id: string }) {
                       {conexion.wallet.name} · {shortenAddress(conexion.address)} · {t.change}
                     </button>
                   </>
-                ) : !showWallets ? (
-                  <button
-                    onClick={() => setShowWallets(true)}
-                    className="text-xs text-on-surface-variant hover:text-on-surface p-2"
-                  >
-                    {t.haveWallet}
-                  </button>
                 ) : wallets === null ? (
                   <Loader2 className="w-5 h-5 animate-spin text-electric-purple mx-auto" aria-label={t.loading} />
                 ) : (
-                  wallets.map((w) => (
+                  <>
+                  {offered.map((w) => (
                     <button
                       key={w.id}
                       onClick={() => conectar(w)}
@@ -223,7 +219,16 @@ export function Checkout({ id }: { id: string }) {
                     >
                       {t.connect} {w.name}
                     </button>
-                  ))
+                  ))}
+                  {offered.length < wallets.length && (
+                    <button
+                      onClick={() => setShowAll(true)}
+                      className="text-xs text-on-surface-variant hover:text-on-surface p-2"
+                    >
+                      {offered.length ? t.otherWallets : t.haveWallet}
+                    </button>
+                  )}
+                  </>
                 )}
                 {error && <p role="alert" className="text-xs text-error">{error}</p>}
               </div>

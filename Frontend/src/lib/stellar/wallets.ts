@@ -1,17 +1,10 @@
-// Wallets con las que un cliente puede pagar en la página de cobro. Freighter
-// es una extensión; Albedo es web y funciona en el teléfono sin instalar nada.
+// Wallets a customer can pay with. Freighter is an extension on a computer and an
+// app on a phone; Albedo is a website and needs no install.
 
-export interface WalletCliente {
-  id: "freighter" | "albedo"
-  name: string
-  /** Pide permiso y devuelve la cuenta (G...) con la que se va a pagar. */
-  conectar: () => Promise<string>
-  /** Devuelve el XDR firmado. Nunca lo envía a la red: lo hace el servidor. */
-  firmar: (xdr: string, address: string, networkPassphrase: string) => Promise<string>
-}
+import { canUseFreighterApp, loadFreighterApp } from "./freighterApp"
+import { CanceladoPorCliente, type WalletCliente } from "./walletTypes"
 
-/** El cliente cerró o rechazó la solicitud: no es un error que explicar. */
-export class CanceladoPorCliente extends Error {}
+export { CanceladoPorCliente, type WalletCliente }
 
 const RECHAZADO = -4
 
@@ -49,6 +42,15 @@ export async function cargarWallets(): Promise<WalletCliente[]> {
         return r.signedTxXdr
       },
     })
+  }
+
+  if (!isConnected && canUseFreighterApp()) {
+    // If WalletConnect is down, the customer still has the other ways to pay.
+    const app = await loadFreighterApp().catch((e) => {
+      console.error("Could not load WalletConnect:", e)
+      return null
+    })
+    if (app) disponibles.push(app)
   }
 
   disponibles.push({
