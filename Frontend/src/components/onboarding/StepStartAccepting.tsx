@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import { Check, ArrowRight, PartyPopper } from "lucide-react"
+import { Check, ArrowRight } from "lucide-react"
 import Link from "next/link"
 import { esStellar } from "@/lib/config"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
@@ -39,14 +39,14 @@ export function StepStartAccepting() {
       onPointerDown={cancelAutoRedirect}
     >
       <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 200, delay: 0.5 }}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], delay: 0.5 }}
         className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mx-auto"
       >
         <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.4 }}
         >
           <Check className="w-10 h-10 text-success" />
@@ -54,15 +54,14 @@ export function StepStartAccepting() {
       </motion.div>
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
         <div className="flex items-center justify-center gap-2 mb-2">
           <h2 className="text-headline-xl font-heading text-on-surface">
-            You&apos;re All Set!
+            You&apos;re all set
           </h2>
-          <PartyPopper className="w-6 h-6 text-warning" />
         </div>
         <p className="text-sm text-on-surface-variant">
           Your POS terminal for <span className="text-on-surface font-heading">{name}</span> is ready.
@@ -72,7 +71,7 @@ export function StepStartAccepting() {
 
       {show && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="space-y-4"
         >
@@ -96,7 +95,7 @@ export function StepStartAccepting() {
 
           <Link
             href="/portal/pos"
-            className="block w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium px-6 py-3 rounded-default transition-all duration-200 text-sm"
+            className="block w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium px-6 py-3 rounded-default transition-colors text-sm"
           >
             <span className="flex items-center justify-center gap-2">
               Go to POS Terminal
@@ -105,7 +104,7 @@ export function StepStartAccepting() {
           </Link>
           <Link
             href="/portal/dashboard"
-            className="block w-full glass glass-hover text-on-surface font-heading font-medium px-6 py-3 rounded-default transition-all duration-200 text-sm"
+            className="block w-full glass glass-hover text-on-surface font-heading font-medium px-6 py-3 rounded-default transition-colors text-sm"
           >
             View Dashboard
           </Link>
