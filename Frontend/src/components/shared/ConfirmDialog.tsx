@@ -54,7 +54,7 @@ export function ConfirmDialog({
           </div>
           <div className="flex items-center justify-end gap-2">
             <Dialog.Close asChild>
-              <button className="px-4 py-2 rounded-lg text-xs font-heading text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer">
+              <button className="px-4 py-2 rounded-lg text-xs font-heading text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
                 {cancelLabel}
               </button>
             </Dialog.Close>
