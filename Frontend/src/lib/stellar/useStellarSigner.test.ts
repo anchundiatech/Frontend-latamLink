@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock("@privy-io/react-auth", () => ({
   usePrivy: () => ({ user: { linkedAccounts: mocks.linkedAccounts } }),
+  useUser: () => ({ refreshUser: async () => ({ linkedAccounts: mocks.linkedAccounts }) }),
   useLogin: vi.fn(),
   getAccessToken: vi.fn(),
 }))
@@ -38,12 +39,13 @@ describe("useStellarSigner", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useRealTimers()
-    mocks.linkedAccounts = []
+    mocks.linkedAccounts = [{ type: "wallet", chainType: "stellar", address: "G1" }]
     mocks.signRawHash.mockResolvedValue({ signature: "0xf1" })
     mocks.createWallet.mockResolvedValue({ wallet: { address: "GNUEVA" } })
   })
 
   it("al reintentar no crea una segunda cuenta", async () => {
+    mocks.linkedAccounts = []
     const { result } = renderHook(() => useStellarSigner())
     expect(await result.current.asegurarCuenta()).toBe("GNUEVA")
     expect(await result.current.asegurarCuenta()).toBe("GNUEVA")
@@ -62,6 +64,21 @@ describe("useStellarSigner", () => {
     mocks.intent.mockResolvedValue({ ...intent, status: "BUILT" })
     const { result } = renderHook(() => useStellarSigner())
     await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("The signature does not match")
+  })
+
+  it("si la operación venció, muestra ese error y no la da por enviada", async () => {
+    mocks.enviar.mockRejectedValue(new Error("La operación venció. Probá de nuevo."))
+    mocks.intent.mockResolvedValue({ ...intent, status: "BUILT" })
+    const { result } = renderHook(() => useStellarSigner())
+    await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("La operación venció")
+  })
+
+  it("si no se pudo firmar, no envía nada", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    mocks.signRawHash.mockRejectedValue(new Error("cancelada"))
+    const { result } = renderHook(() => useStellarSigner())
+    await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("No se envió nada")
+    expect(mocks.enviar).not.toHaveBeenCalled()
   })
 
   it("espera a que la red confirme y no da por hecho un envío incierto", async () => {
