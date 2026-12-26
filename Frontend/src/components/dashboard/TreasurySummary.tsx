@@ -8,9 +8,9 @@ import { useTxStore } from "@/lib/store/useTxStore"
 
 const icons = [Wallet, PiggyBank, ArrowRightLeft]
 const colors = [
-  { color: "text-electric-purple", bg: "bg-electric-purple/10", bar: "#9945ff" },
-  { color: "text-electric-teal", bg: "bg-electric-teal/10", bar: "#00c2ff" },
-  { color: "text-accent-alert", bg: "bg-accent-alert/10", bar: "#ff9f43" },
+  { color: "text-electric-purple", bg: "bg-electric-purple/10", bar: "var(--primary-ink)" },
+  { color: "text-on-surface-variant", bg: "bg-surface-container", bar: "var(--text-secondary)" },
+  { color: "text-on-surface-variant", bg: "bg-surface-container", bar: "var(--surface-container-highest)" },
 ]
 
 export function TreasurySummary() {
@@ -23,13 +23,13 @@ export function TreasurySummary() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
       className="glass rounded-lg p-4 sm:p-6"
     >
       <h3 className="text-sm font-heading font-medium text-on-surface mb-4">
-        Treasury Distribution
+        Treasury distribution
       </h3>
 
       {destinations.length === 0 ? (
@@ -55,7 +55,7 @@ export function TreasurySummary() {
               return (
                 <div
                   key={dest.id}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-white/[0.02]"
+                  className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-low"
                 >
                   <div className={`w-9 h-9 rounded-lg ${c.bg} flex items-center justify-center`}>
                     <Icon className={`w-4 h-4 ${c.color}`} />
@@ -73,16 +73,15 @@ export function TreasurySummary() {
               )
             })}
           </div>
-          <div className="mt-4 pt-4 border-t border-white/5">
+          <div className="mt-4 pt-4 border-t border-border">
             <div className="h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
               {destinations.map((dest, i) => (
                 <div
                   key={dest.id}
-                  className="h-full transition-all duration-500"
+                  className="h-full transition-colors"
                   style={{
                     width: `${dest.percentage}%`,
                     backgroundColor: colors[i % colors.length].bar,
-                    opacity: 0.7,
                   }}
                 />
               ))}

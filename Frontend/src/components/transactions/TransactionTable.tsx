@@ -22,7 +22,7 @@ export function TransactionTable({ filters }: { filters: Filters }) {
       <div className="glass rounded-lg p-8 text-center space-y-3">
         <AlertCircle className="w-8 h-8 text-on-surface-variant mx-auto" />
         <p className="text-sm text-on-surface-variant">No transactions found</p>
-        <p className="text-xs text-on-surface-variant/60">
+        <p className="text-xs text-on-surface-variant">
           {allTransactions.length ? "Try changing the filters." : "Complete a payment to see it here."}
         </p>
         <button
@@ -41,23 +41,23 @@ export function TransactionTable({ filters }: { filters: Filters }) {
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-white/5">
-              <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+            <tr className="border-b border-border">
+              <th className="text-left px-4 py-3 text-xs font-normal text-on-surface-variant">
                 Amount
               </th>
-              <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider hidden sm:table-cell">
+              <th className="text-left px-4 py-3 text-xs font-normal text-on-surface-variant hidden sm:table-cell">
                 Token
               </th>
-              <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+              <th className="text-left px-4 py-3 text-xs font-normal text-on-surface-variant">
                 Status
               </th>
-              <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider hidden md:table-cell">
+              <th className="text-left px-4 py-3 text-xs font-normal text-on-surface-variant hidden md:table-cell">
                 Date
               </th>
-              <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider hidden lg:table-cell">
+              <th className="text-left px-4 py-3 text-xs font-normal text-on-surface-variant hidden lg:table-cell">
                 Terminal
               </th>
-              <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider hidden lg:table-cell">
+              <th className="text-left px-4 py-3 text-xs font-normal text-on-surface-variant hidden lg:table-cell">
                 Payer
               </th>
             </tr>
@@ -68,7 +68,7 @@ export function TransactionTable({ filters }: { filters: Filters }) {
               return (
                 <tr
                   key={tx.id}
-                  className="border-b border-white/5 last:border-0 hover:bg-white/2 transition-colors"
+                  className="border-b border-border last:border-0 hover:bg-surface-container transition-colors"
                 >
                   <td className="px-4 py-3.5">
                     <span className="text-sm font-heading text-on-surface">
@@ -76,7 +76,7 @@ export function TransactionTable({ filters }: { filters: Filters }) {
                     </span>
                   </td>
                   <td className="px-4 py-3.5 hidden sm:table-cell">
-                    <span className="text-xs font-heading text-on-surface-variant">
+                    <span className="text-xs font-normal text-on-surface-variant">
                       {tx.token}
                     </span>
                   </td>
@@ -124,7 +124,7 @@ export function TransactionTable({ filters }: { filters: Filters }) {
           </tbody>
         </table>
       </div>
-      <div className="px-4 py-3 border-t border-white/5 flex items-center justify-between">
+      <div className="px-4 py-3 border-t border-border flex items-center justify-between">
         <p className="text-xs text-on-surface-variant">
           {loading ? "Loading..." : `Showing ${transactions.length} transactions`}
         </p>

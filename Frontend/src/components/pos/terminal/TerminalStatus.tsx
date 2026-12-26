@@ -23,7 +23,7 @@ export function TerminalStatus({ isActive }: TerminalStatusProps) {
   return (
     <div className="flex items-center gap-1.5">
       <span
-        className={`w-2 h-2 rounded-full ${isActive ? "bg-success animate-pulse" : "bg-on-surface-variant"}`}
+        className={`w-2 h-2 rounded-full ${isActive ? "bg-success" : "bg-on-surface-variant"}`}
       />
       <span className={`text-xs font-heading ${isActive ? "text-success" : "text-on-surface-variant"}`}>
         {isActive ? "Live" : "Inactive"}

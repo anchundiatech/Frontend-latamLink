@@ -18,7 +18,7 @@ export function TokenSettings() {
           <button
             key={token}
             onClick={() => setMerchant({ paymentToken: token as "usdc" | "sol" })}
-            className={`px-4 py-2.5 rounded-default text-xs font-heading font-medium transition-all duration-200 ${
+            className={`px-4 py-2.5 rounded-default text-xs font-heading font-medium transition-colors ${
               paymentToken === token
                 ? "bg-electric-purple text-white"
                 : "bg-surface-container text-on-surface-variant hover:text-on-surface"

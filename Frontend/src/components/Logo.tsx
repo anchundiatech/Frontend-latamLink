@@ -9,7 +9,7 @@ export function Logo({ className = "", size = 40 }: { className?: string; size?:
   if (error) {
     return (
       <span
-        className="font-heading font-bold text-electric-teal"
+        className="font-heading font-medium text-electric-teal"
         style={{ fontSize: size * 0.5 }}
       >
         LP

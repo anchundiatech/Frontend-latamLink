@@ -57,8 +57,7 @@ export default function LoginPage() {
   if (authenticated && ready) {
     return (
       <div className="min-h-screen flex flex-col relative overflow-hidden bg-background">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(153,69,255,0.12)_0%,transparent_60%)]" />
-        <header className="glass border-b border-white/5 relative z-10">
+        <header className="border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 h-14 flex items-center justify-between">
             <Link href="/">
               <Logo size={36} />
@@ -67,7 +66,7 @@ export default function LoginPage() {
         </header>
         <main className="flex-1 flex items-center justify-center px-4 sm:px-6 relative z-10">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             className="glass-strong rounded-xl p-6 sm:p-8 max-w-sm w-full text-center space-y-6"
           >
@@ -82,7 +81,7 @@ export default function LoginPage() {
             </div>
             <Link
               href="/portal/pos"
-              className="block w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all text-sm"
+              className="block w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm"
             >
               Go to POS Terminal
             </Link>
@@ -112,10 +111,8 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(153,69,255,0.12)_0%,transparent_60%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_60%_at_20%_90%,rgba(0,194,255,0.06)_0%,transparent_60%)]" />
 
-      <header className="glass border-b border-white/5 relative z-10">
+      <header className="border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 h-14 flex items-center justify-between">
           <Link href="/">
             <Logo size={36} />
@@ -126,7 +123,7 @@ export default function LoginPage() {
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-sm space-y-8"
         >
@@ -134,7 +131,7 @@ export default function LoginPage() {
             <div className="flex justify-center mb-4">
               <Logo size={48} />
             </div>
-            <h1 className="text-headline-xl font-heading text-on-surface">
+            <h1 className="text-headline-xl font-display text-on-surface">
               {t.welcome.title}
             </h1>
             <p className="text-sm text-on-surface-variant">
@@ -146,7 +143,7 @@ export default function LoginPage() {
             <button
               disabled={loggingIn}
               onClick={login}
-              className="w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -161,7 +158,7 @@ export default function LoginPage() {
             )}
           </div>
 
-          <p className="text-xs text-on-surface-variant/60 text-center">
+          <p className="text-xs text-on-surface-variant text-center">
             By signing in, you agree to our Terms of Service and Privacy Policy.
           </p>
         </motion.div>

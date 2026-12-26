@@ -87,7 +87,7 @@ export default function PortalLayout({
     <div className="h-dvh flex overflow-hidden">
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex-1 lg:pl-64 h-full flex flex-col min-w-0">
-        <header className="glass border-b border-white/5 min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
+        <header className="bg-surface border-b border-border min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"
@@ -100,7 +100,7 @@ export default function PortalLayout({
           </div>
           {page && (
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-heading font-semibold text-on-surface leading-tight truncate">
+              <h1 className="text-sm sm:text-base font-medium text-on-surface leading-tight truncate">
                 {page.title}
               </h1>
               {page.subtitle && (
@@ -114,11 +114,11 @@ export default function PortalLayout({
             <div className="hidden sm:flex items-center gap-2 text-right">
               <p className="text-xs font-heading text-on-surface">{name}</p>
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-success/10">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                <span className="text-[10px] font-heading text-success">Active</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                <span className="text-xs font-heading text-success">Active</span>
               </div>
             </div>
-            <span className="hidden sm:block text-[10px] text-on-surface-variant/60 font-mono">
+            <span className="hidden sm:block text-xs text-on-surface-variant font-mono">
               {email}
             </span>
             <button
@@ -147,7 +147,7 @@ export default function PortalLayout({
         <main
           className={
             isPos
-              ? "flex-1 min-h-0 overflow-y-auto p-2 sm:p-4 flex flex-col"
+              ? "flex-1 min-h-0 overflow-y-auto p-2 sm:p-4 flex flex-col [&>*]:w-full"
               : "flex-1 min-h-0 overflow-y-auto p-4 lg:p-8"
           }
         >

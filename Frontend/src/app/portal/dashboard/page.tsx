@@ -11,8 +11,10 @@ export default function DashboardPage() {
     <div>
       <div className="space-y-4">
         <StatsCards />
-        <div className="grid lg:grid-cols-2 gap-4">
-          <RevenueChart />
+        <div className="grid lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 min-w-0">
+            <RevenueChart />
+          </div>
           <RecentPayments />
         </div>
         {!esStellar && <TreasurySummary />}

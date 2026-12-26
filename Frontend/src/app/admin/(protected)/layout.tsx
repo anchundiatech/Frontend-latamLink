@@ -77,7 +77,7 @@ export default function AdminProtectedLayout({
         }}
       />
       <div className="flex-1 lg:pl-64 h-full flex flex-col min-w-0">
-        <header className="glass border-b border-white/5 min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
+        <header className="glass border-b border-border min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"

@@ -59,7 +59,7 @@ export function RetiroSettings() {
               key={w.address}
               type="button"
               onClick={() => setDestino(w.address)}
-              className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[11px] font-mono text-on-surface-variant transition-colors"
+              className="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-mono text-on-surface-variant transition-colors"
             >
               My wallet · {w.address.slice(0, 4)}…{w.address.slice(-4)}
             </button>
@@ -73,7 +73,7 @@ export function RetiroSettings() {
           onChange={(e) => setDestino(e.target.value)}
           placeholder="Destination address"
           disabled={ocupado}
-          className="w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs font-mono text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 disabled:opacity-60"
+          className="w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-xs font-mono text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 disabled:opacity-60"
         />
         <input
           value={monto}
@@ -81,14 +81,14 @@ export function RetiroSettings() {
           placeholder="Amount"
           inputMode="decimal"
           disabled={ocupado}
-          className="w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 disabled:opacity-60"
+          className="w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 disabled:opacity-60"
         />
       </div>
 
       <button
         onClick={handleRetirar}
         disabled={ocupado}
-        className="w-full flex items-center justify-center gap-2 bg-electric-teal hover:bg-electric-teal/90 disabled:opacity-50 disabled:cursor-not-allowed text-on-secondary font-heading font-medium px-4 py-2.5 rounded-default transition-all text-sm"
+        className="w-full flex items-center justify-center gap-2 bg-electric-teal hover:bg-electric-teal/90 disabled:opacity-50 disabled:cursor-not-allowed text-on-secondary font-heading font-medium px-4 py-2.5 rounded-default transition-colors text-sm"
       >
         {ocupado ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpRight className="w-4 h-4" />}
         {estado === "firmando" ? "Confirm the withdrawal…" : estado === "enviando" ? "Sending…" : "Withdraw"}

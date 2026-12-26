@@ -61,13 +61,18 @@ export const DAILY_TEST_BALANCES_CAP = enteroDeEntorno("STELLAR_DAILY_TEST_BALAN
 
 export const horizon = new Horizon.Server(HORIZON_URL);
 
-let cachedPlatform: Keypair | null = null;
 /** Cuenta que patrocina activaciones, paga la red y recibe las comisiones. */
+let cachedPlatform: Keypair | null = null;
+
 export function platformKeypair(): Keypair {
   if (!cachedPlatform) {
+    const { STELLAR_PLATFORM_SECRET, RENDER } = process.env;
+    if (!STELLAR_PLATFORM_SECRET && RENDER) {
+      throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production");
+    }
+    // Locally, the file that `pnpm run setup:stellar` creates.
     const secret =
-      process.env.STELLAR_PLATFORM_SECRET ||
-      readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
+      STELLAR_PLATFORM_SECRET || readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
     cachedPlatform = Keypair.fromSecret(secret.trim());
   }
   return cachedPlatform;
