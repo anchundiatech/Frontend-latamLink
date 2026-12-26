@@ -4,8 +4,9 @@ import { useEffect, useState } from "react"
 import { Loader2, Plus, Save } from "lucide-react"
 import { toast } from "sonner"
 import { rebalancear } from "@/lib/payments/rebalancear"
-import { stellarApi, type StellarSplit } from "@/lib/stellar/api"
+import { stellarApi, type SplitMode, type StellarSplit } from "@/lib/stellar/api"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { RepartoPendiente } from "./RepartoPendiente"
 import { RoutingFlowDiagram } from "./RoutingFlowDiagram"
 import { WalletDestinationCard } from "./WalletDestinationCard"
 
@@ -14,6 +15,21 @@ const colores = ["#9945ff", "#00c2ff", "#14f195", "#ff9f43"]
 const campo =
   "bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50"
 
+const modos: { id: SplitMode; titulo: string; detalle: string }[] = [
+  {
+    id: "MANUAL",
+    titulo: "Manual",
+    detalle:
+      "You receive the whole sale and send everyone their share later, with one signature for many sales. Customers scan with their Stellar wallet.",
+  },
+  {
+    id: "AUTOMATIC",
+    titulo: "Automatic",
+    detalle:
+      "Each sale is split the moment the customer pays. The QR opens a payment page: customers scan it with the phone camera, not with a wallet.",
+  },
+]
+
 interface Destino extends StellarSplit {
   id: string
 }
@@ -21,12 +37,13 @@ interface Destino extends StellarSplit {
 const conId = (splits: StellarSplit[]): Destino[] => splits.map((s) => ({ ...s, id: s.address }))
 
 /**
- * Reparto automático en Stellar. El servicio comprueba que cada cuenta pueda
- * recibir USDC al guardar, y otra vez antes de cada cobro.
+ * Reparto en Stellar, manual o en el mismo pago. El servicio comprueba que cada
+ * cuenta pueda recibir USDC al guardar, y otra vez antes de enviarle dinero.
  */
 export function SplitStellar() {
   const { walletAddress } = useMerchantStore()
   const [destinos, setDestinos] = useState<Destino[] | null>(null)
+  const [modo, setModo] = useState<SplitMode>("MANUAL")
   const [activo, setActivo] = useState(false)
   const [label, setLabel] = useState("")
   const [address, setAddress] = useState("")
@@ -34,10 +51,10 @@ export function SplitStellar() {
 
   useEffect(() => {
     let montado = true
-    stellarApi
-      .splits()
-      .then((s) => {
+    Promise.all([stellarApi.splits(), stellarApi.repartos()])
+      .then(([s, { mode }]) => {
         if (!montado) return
+        setModo(mode)
         setActivo(s.length > 0)
         setDestinos(
           conId(s.length ? s : [{ label: "My account", address: walletAddress, percentage: 100 }])
@@ -86,11 +103,16 @@ export function SplitStellar() {
     setGuardando(true)
     try {
       const guardados = await stellarApi.guardarSplits(
-        splits.map(({ label, address, percentage }) => ({ label, address, percentage }))
+        splits.map(({ label, address, percentage }) => ({ label, address, percentage })),
+        modo
       )
       setActivo(guardados.length > 0)
       toast.success(
-        guardados.length ? "Your next sales will be split automatically" : "Split routing is off"
+        !guardados.length
+          ? "Split routing is off"
+          : modo === "AUTOMATIC"
+            ? "Your next sales will be split automatically"
+            : "Your next sales will wait here until you split them"
       )
     } catch (e) {
       toast.error((e as Error).message)
@@ -102,6 +124,39 @@ export function SplitStellar() {
   return (
     <div className="grid lg:grid-cols-2 gap-4 items-start">
       <div className="space-y-4">
+        <RepartoPendiente />
+
+        <fieldset className="glass rounded-lg p-4 space-y-2">
+          <legend className="sr-only">When to split</legend>
+          <p className="text-sm font-heading text-on-surface" aria-hidden>
+            When to split
+          </p>
+          {modos.map((m) => (
+            <label
+              key={m.id}
+              className={`flex gap-3 rounded-default border p-3 cursor-pointer transition-colors ${
+                modo === m.id ? "border-electric-purple" : "border-white/10 hover:border-white/20"
+              }`}
+            >
+              <input
+                type="radio"
+                name="split-mode"
+                checked={modo === m.id}
+                onChange={() => setModo(m.id)}
+                aria-describedby={`modo-${m.id}`}
+                aria-label={m.titulo}
+                className="mt-0.5 accent-electric-purple"
+              />
+              <span>
+                <span className="block text-xs font-heading text-on-surface">{m.titulo}</span>
+                <span id={`modo-${m.id}`} className="block text-xs text-on-surface-variant mt-0.5">
+                  {m.detalle}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
         <div className="glass rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-heading text-on-surface">Recipients</h2>
@@ -113,8 +168,8 @@ export function SplitStellar() {
           </div>
 
           <p className="text-xs text-on-surface-variant">
-            Each sale is split in a single payment. What goes to other accounts pays the LatamLink
-            fee on the spot; your own share pays it when you withdraw.
+            What goes to other accounts pays the LatamLink fee when it is split; your own share pays
+            it when you withdraw. Changes apply to new sales only.
           </p>
 
           {destinos.map((d, i) => (
