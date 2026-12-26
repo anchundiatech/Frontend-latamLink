@@ -45,6 +45,7 @@ describe("useStellarPay", () => {
   it("con un pago incompleto pide el resto y no vence", async () => {
     const result = await cobrando()
     expect(api.crearCobro).toHaveBeenCalledWith("2.00", "Café")
+    expect(result.current.linkUrl).toBe(`${window.location.origin}/pay/c1`)
     api.cobro.mockResolvedValue(
       cobro({ status: "UNDERPAID", received: "0.5000000", uri: "web+stellar:pay?amount=1.5" })
     )

@@ -45,4 +45,13 @@ describe("PaymentQRCode", () => {
 
     expect(writeText).toHaveBeenCalledWith("solana:merchant?amount=10")
   })
+
+  it("opens and copies the payment page when there is one, not the QR content", () => {
+    render(
+      <PaymentQRCode {...BASE_PROPS} paymentUrl="web+stellar:pay?amount=10" linkUrl="https://x/pay/c1" />
+    )
+    expect(screen.getByRole("link", { name: /open payment link/i })).toHaveAttribute("href", "https://x/pay/c1")
+    fireEvent.click(screen.getByRole("button", { name: /copy payment link/i }))
+    expect(writeText).toHaveBeenCalledWith("https://x/pay/c1")
+  })
 })
