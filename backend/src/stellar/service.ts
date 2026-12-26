@@ -3,6 +3,7 @@ import type {
   StellarIntent,
   StellarMerchant,
   StellarPayment,
+  StellarSplitMode,
 } from "../../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import { formatAmount, splitFee } from "./amounts.js";
@@ -23,6 +24,7 @@ import {
   latestCursor,
   submit,
 } from "./network.js";
+import { reservado } from "./pending.js";
 import { type Destino, repartir } from "./splits.js";
 import {
   TX_TIMEOUT_S,
@@ -38,7 +40,7 @@ import {
 const haceUnDia = () => new Date(Date.now() - 86_400_000);
 const esDuplicado = (err: unknown) => (err as { code?: string }).code === "P2002";
 
-async function comercioActivo(userId: string): Promise<StellarMerchant & { address: string }> {
+export async function comercioActivo(userId: string): Promise<StellarMerchant & { address: string }> {
   const merchant = await prisma.stellarMerchant.findUnique({ where: { privyUserId: userId } });
   if (!merchant?.address) throw new StellarError(409, "Your account is not active yet");
   return { ...merchant, address: merchant.address };
@@ -62,7 +64,7 @@ export function vistaIntent(intent: StellarIntent) {
 }
 
 /** Lo que el cliente necesita para firmar: el hash, y el XDR para revisarlo. */
-function vistaParaFirmar(intent: StellarIntent) {
+export function vistaParaFirmar(intent: StellarIntent) {
   return {
     ...vistaIntent(intent),
     xdr: intent.xdr,
@@ -110,16 +112,23 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
 
 export async function getMe(userId: string) {
   const merchant = await prisma.stellarMerchant.findUnique({ where: { privyUserId: userId } });
-  if (!merchant) return { status: "NEW" as const, name: null, address: null, balance: null };
+  const sinCuenta = { address: null, balance: null, available: null };
+  if (!merchant) return { status: "NEW" as const, name: null, ...sinCuenta };
   if (!merchant.address) {
-    return { status: "INACTIVE" as const, name: merchant.name, address: null, balance: null };
+    return { status: "INACTIVE" as const, name: merchant.name, ...sinCuenta };
   }
-  const cuenta = await getAccount(merchant.address);
+  const [cuenta, apartado] = await Promise.all([
+    getAccount(merchant.address),
+    reservado(merchant.id),
+  ]);
+  const saldo = cuenta?.usdc ?? 0n;
   return {
     status: "READY" as const,
     name: merchant.name,
     address: merchant.address,
-    balance: formatAmount(cuenta?.usdc ?? 0n),
+    balance: formatAmount(saldo),
+    /** Sin lo que falta repartir: es lo que se puede retirar. */
+    available: formatAmount(saldo > apartado ? saldo - apartado : 0n),
   };
 }
 
@@ -172,6 +181,22 @@ export async function startActivation(userId: string, input: { address: string; 
 
 // ── Retiros ──
 
+/** La plataforma paga la red de cada envío: sin techo, se la podría vaciar. */
+export async function exigirCupo(merchantId: string, kind: "PAYOUT" | "DISTRIBUTION") {
+  const enviados = await prisma.stellarIntent.count({
+    where: {
+      merchantId,
+      kind,
+      status: { in: ["SUBMITTED", "CONFIRMED"] },
+      createdAt: { gte: haceUnDia() },
+    },
+  });
+  if (enviados >= DAILY_PAYOUTS_PER_MERCHANT) {
+    const que = kind === "PAYOUT" ? "withdrawal" : "split";
+    throw new StellarError(429, `You've reached today's ${que} limit`);
+  }
+}
+
 export async function startPayout(
   userId: string,
   input: { destination: string; amount: bigint; memo?: string },
@@ -181,25 +206,22 @@ export async function startPayout(
     throw new StellarError(422, "The destination cannot be your own account");
   }
 
-  const retiros = await prisma.stellarIntent.count({
-    where: {
-      merchantId: merchant.id,
-      kind: "PAYOUT",
-      status: { in: ["SUBMITTED", "CONFIRMED"] },
-      createdAt: { gte: haceUnDia() },
-    },
-  });
-  if (retiros >= DAILY_PAYOUTS_PER_MERCHANT) {
-    throw new StellarError(429, "You've reached today's withdrawal limit");
-  }
+  await exigirCupo(merchant.id, "PAYOUT");
 
-  const [origen, destino] = await Promise.all([
+  const [origen, destino, apartado] = await Promise.all([
     getAccount(merchant.address),
     getAccount(input.destination),
+    reservado(merchant.id),
   ]);
   const saldo = origen?.usdc ?? 0n;
   if (!origen || saldo < input.amount) {
     throw new StellarError(422, `Insufficient balance: you have ${formatAmount(saldo)} USDC`);
+  }
+  if (saldo - apartado < input.amount) {
+    throw new StellarError(
+      422,
+      `${formatAmount(apartado)} USDC of your balance is waiting to be split. Split it first, or withdraw less.`,
+    );
   }
   if (!destino || destino.usdc === null) {
     throw new StellarError(422, "The destination account cannot receive USDC on Stellar");
@@ -233,7 +255,7 @@ export async function startPayout(
   return vistaParaFirmar(intent);
 }
 
-// ── Firma y envío (activación y retiro) ──
+// ── Firma y envío (activación, retiro y reparto manual) ──
 
 async function buscarIntent(userId: string, id: string): Promise<StellarIntent> {
   const intent = await prisma.stellarIntent.findFirst({
@@ -246,7 +268,7 @@ async function buscarIntent(userId: string, id: string): Promise<StellarIntent> 
 async function confirmar(intent: StellarIntent): Promise<StellarIntent> {
   try {
     return await prisma.$transaction(async (db) => {
-      if (intent.kind !== "PAYOUT") {
+      if (intent.kind === "ACTIVATION" || intent.kind === "OWNERSHIP") {
         await db.stellarMerchant.update({
           where: { id: intent.merchantId },
           data: { address: intent.address },
@@ -291,7 +313,7 @@ export async function submitIntent(userId: string, id: string, signature: string
 
   const platform = platformKeypair();
   let envio;
-  if (intent.kind === "PAYOUT") {
+  if (intent.kind === "PAYOUT" || intent.kind === "DISTRIBUTION") {
     envio = sponsorFee(tx, platform);
   } else {
     if (intent.kind === "ACTIVATION") tx.sign(platform);
@@ -310,7 +332,7 @@ export async function submitIntent(userId: string, id: string, signature: string
     if (count === 0) return refreshIntent(userId, id);
   } catch (err) {
     if (!esDuplicado(err)) throw err;
-    return vistaIntent(await fallar(intent, "That withdrawal was already sent"));
+    return vistaIntent(await fallar(intent, "That operation was already sent"));
   }
 
   const enviado: StellarIntent = { ...intent, status: "SUBMITTED", txHash };
@@ -348,13 +370,17 @@ export async function getSplits(userId: string) {
   return leerDestinos((await comercioActivo(userId)).id);
 }
 
-/** Reemplaza el reparto completo. Una lista vacía lo desactiva. */
-export async function setSplits(userId: string, destinos: Destino[]) {
+/**
+ * Reemplaza el reparto completo. Una lista vacía lo desactiva. Los cobros ya
+ * creados conservan el reparto y el modo que tenían.
+ */
+export async function setSplits(userId: string, destinos: Destino[], splitMode?: StellarSplitMode) {
   const merchant = await comercioActivo(userId);
   await exigirDestinosListos(destinos);
   // Todo a la cuenta propia es lo mismo que no repartir: se cobra con QR común.
   const soloPropia = destinos.length === 1 && destinos[0]!.address === merchant.address;
   await prisma.$transaction([
+    prisma.stellarMerchant.update({ where: { id: merchant.id }, data: { splitMode } }),
     prisma.stellarSplit.deleteMany({ where: { merchantId: merchant.id } }),
     prisma.stellarSplit.createMany({
       data: soloPropia ? [] : destinos.map((d, position) => ({ ...d, position, merchantId: merchant.id })),
@@ -375,7 +401,11 @@ export async function createCharge(userId: string, input: { amount: bigint; conc
   if (envios.some((e) => e.amount <= 0n)) {
     throw new StellarError(422, "The amount is too small to split");
   }
-  if (conReparto) await exigirDestinosListos(destinos);
+  // En manual los destinos se comprueban al repartir: un problema con la cuenta
+  // de un proveedor no puede impedir cobrar.
+  const enElPago = conReparto && merchant.splitMode === "AUTOMATIC";
+  if (enElPago) await exigirDestinosListos(destinos);
+  const aTerceros = envios.filter((e) => e.address !== merchant.address);
 
   const cobro = await prisma.stellarCharge.create({
     data: {
@@ -384,8 +414,9 @@ export async function createCharge(userId: string, input: { amount: bigint; conc
       amount: input.amount,
       concept: input.concept,
       memo: newMemo(),
-      cursor: conReparto ? "0" : await latestCursor(merchant.address),
-      splits: conReparto ? guardarEnvios(envios) : undefined,
+      cursor: enElPago ? "0" : await latestCursor(merchant.address),
+      splits: enElPago ? guardarEnvios(envios) : undefined,
+      manualSplits: conReparto && !enElPago ? guardarEnvios(aTerceros) : undefined,
       splitFee: comision,
     },
     include: { payments: true },

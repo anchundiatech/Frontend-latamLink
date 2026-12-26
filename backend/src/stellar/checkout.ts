@@ -44,7 +44,8 @@ const payouts = (cobro: StellarCharge): Envio[] =>
 
 export const paymentOf = (cobro: StellarCharge): PagoRepartido => ({
   envios: payouts(cobro),
-  comision: cobro.splitFee,
+  // With a manual split the merchant pays the fee later, not the customer.
+  comision: cobro.splits ? cobro.splitFee : 0n,
   platform: platformKeypair().publicKey(),
   memo: cobro.memo,
 });
@@ -166,7 +167,7 @@ export async function buildCheckoutPayment(id: string, address: string) {
   if (!cliente || cliente.usdc === null) {
     throw new StellarError(422, "That account has no USDC on Stellar");
   }
-  if (cliente.usdc < cobro.amount) {
+  if (cliente.usdc < amountOwed(cobro)) {
     throw new StellarError(
       422,
       `Insufficient balance: that account has ${formatAmount(cliente.usdc)} USDC`,
