@@ -148,6 +148,13 @@ model X402ReceiptLog {
 // Tablas propias, sin campos de Solana. La identidad es el usuario de Privy y
 // no una dirección. Los montos están en unidades mínimas de 7 decimales.
 
+// Cuándo se reparte un cobro: AUTOMATIC, en el mismo pago del cliente; MANUAL,
+// después, cuando el comerciante lo firma.
+enum StellarSplitMode {
+  MANUAL
+  AUTOMATIC
+}
+
 model StellarMerchant {
   id          String   @id @default(uuid())
   privyUserId String   @unique @map("privy_user_id")
@@ -155,6 +162,7 @@ model StellarMerchant {
   // Null hasta que el usuario demuestra con una firma que la cuenta es suya:
   // así nadie puede reservar la dirección de otro.
   address     String?  @unique
+  splitMode   StellarSplitMode @default(MANUAL) @map("split_mode")
   createdAt   DateTime @default(now()) @map("created_at")
 
   charges StellarCharge[]
@@ -206,11 +214,21 @@ model StellarCharge {
   payTxHash  String?             @unique @map("pay_tx_hash")
   payer      String?
   payExpires DateTime?           @map("pay_expires_at")
+  // Reparto manual, también congelado: lo que el comercio debe enviar a terceros
+  // por este cobro, sin su propia parte. Su comisión está en splitFee. Va aparte
+  // de `splits` porque este cobro se paga con el QR estándar.
+  manualSplits     Json?               @map("manual_splits")
+  // Último reparto que lo incluyó. Si falló, el cobro vuelve a estar pendiente.
+  distributionId   String?             @map("distribution_id")
+  // El comerciante decidió no repartirlo.
+  splitDiscardedAt DateTime?           @map("split_discarded_at")
 
   merchant StellarMerchant  @relation(fields: [merchantId], references: [id])
+  distribution StellarIntent?   @relation(fields: [distributionId], references: [id])
   payments StellarPayment[]
 
   @@index([merchantId, createdAt])
+  @@index([distributionId])
   @@map("stellar_charge")
 }
 
@@ -233,6 +251,7 @@ enum StellarIntentKind {
   ACTIVATION
   OWNERSHIP
   PAYOUT
+  DISTRIBUTION
 }
 
 enum StellarIntentStatus {
@@ -263,6 +282,7 @@ model StellarIntent {
   createdAt   DateTime            @default(now()) @map("created_at")
 
   merchant StellarMerchant @relation(fields: [merchantId], references: [id])
+  charges  StellarCharge[]
 
   @@index([merchantId, createdAt])
   @@index([kind, createdAt])
