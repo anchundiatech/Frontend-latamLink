@@ -96,7 +96,6 @@ export function POSKioskLayout({ controller, onExitKiosk }: POSKioskLayoutProps)
               cryptoAmount={c.cryptoAmount}
               missingAmount={c.missingAmount}
               paymentUrl={c.paymentUrl}
-              linkUrl={c.linkUrl}
               recipientAddress={c.recipientAddress}
               size={320}
             />

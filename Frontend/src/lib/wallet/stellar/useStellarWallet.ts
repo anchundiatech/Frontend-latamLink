@@ -37,7 +37,7 @@ export function useStellarWallet() {
   /** Cuenta que ya existe según Privy, no según la sesión guardada. */
   const buscarEnPrivy = useCallback(async (): Promise<string | null> => {
     const user = await refreshUser()
-    if (!user) throw new Error("Privy no devolvió la sesión")
+    if (!user) throw new Error("Privy did not return the session")
     return elegirCuenta(user.linkedAccounts as CuentaVinculada[], "stellar")
   }, [refreshUser])
 
@@ -54,8 +54,8 @@ export function useStellarWallet() {
         throw err
       }
     } catch (err) {
-      console.error("No se pudo crear la wallet Stellar", err)
-      throw new Error("No pudimos preparar tu cuenta de pago. Probá de nuevo.")
+      console.error("Could not create the Stellar wallet", err)
+      throw new Error("We couldn't set up your payment account. Please try again.")
     }
   }, [buscarEnPrivy, createWallet])
 
@@ -76,7 +76,7 @@ export function useStellarWallet() {
         cuentasDeRed(actual.current.cuentas, "stellar").some((c) => c.address === address)
       for (let i = 0; !enSesion() && i < MAX_ESPERAS; i++) await esperar(ESPERA_MS)
       if (!enSesion()) {
-        throw new Error("Tu cuenta de pago no está en esta sesión. Volvé a iniciar sesión.")
+        throw new Error("Your payment account is not in this session. Please sign in again.")
       }
       try {
         const { signature } = await actual.current.signRawHash({
@@ -86,8 +86,8 @@ export function useStellarWallet() {
         })
         return signature
       } catch (err) {
-        console.error("No se pudo firmar con la wallet Stellar", err)
-        throw new Error("La firma se canceló o no se completó. No se envió nada: probá de nuevo.")
+        console.error("Could not sign with the Stellar wallet", err)
+        throw new Error("The signature was canceled or not completed. Nothing was sent. Please try again.")
       }
     },
     []

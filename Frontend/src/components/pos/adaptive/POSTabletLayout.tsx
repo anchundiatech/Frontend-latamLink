@@ -67,7 +67,6 @@ export function POSTabletLayout({ controller, onBack }: POSTabletLayoutProps) {
                   cryptoAmount={c.cryptoAmount}
                   missingAmount={c.missingAmount}
                   paymentUrl={c.paymentUrl}
-                  linkUrl={c.linkUrl}
                   recipientAddress={c.recipientAddress}
                 />
                 <div className="mt-6 p-4 glass rounded-xl text-center space-y-3 w-full">

@@ -20,13 +20,13 @@ const modos: { id: SplitMode; titulo: string; detalle: string }[] = [
     id: "MANUAL",
     titulo: "Manual",
     detalle:
-      "You receive the whole sale and send everyone their share later, with one signature for many sales. Customers scan with their Stellar wallet.",
+      "You receive the whole sale and send everyone their share later, with one signature for many sales.",
   },
   {
     id: "AUTOMATIC",
     titulo: "Automatic",
     detalle:
-      "Each sale is split the moment the customer pays. The QR opens a payment page: customers scan it with the phone camera, not with a wallet.",
+      "Each sale is split the moment the customer pays. Your recipients never have to wait for you.",
   },
 ]
 

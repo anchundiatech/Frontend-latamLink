@@ -10,11 +10,11 @@ import { stellarApi, type StellarCharge } from "./api"
 const INTERVALO_MS = 3000
 const ESPERA_MS = 5 * 60_000
 
-/** Se puede abrir en cualquier navegador; el QR estándar solo lo entiende una wallet. */
-const paginaDePago = (id: string) => `${window.location.origin}/pay/${id}`
-
-/** Con reparto automático no hay QR estándar: lleva a la página. */
-const urlDePago = (cobro: StellarCharge) => cobro.uri ?? paginaDePago(cobro.id)
+/**
+ * The QR is always a web link: any phone camera can open it, while a SEP-7 link
+ * only works inside the few wallets that support it.
+ */
+const paymentPageUrl = (id: string) => `${window.location.origin}/pay/${id}`
 
 /** Incluye la comisión: lo que ve el comerciante tiene que sumar el total. */
 function detalleDelReparto({ splits, fee }: StellarCharge): Cobro["split"] {
@@ -30,7 +30,6 @@ function detalleDelReparto({ splits, fee }: StellarCharge): Cobro["split"] {
 export function useStellarPay(): Cobro {
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("idle")
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
-  const [linkUrl, setLinkUrl] = useState<string | null>(null)
   const [missingAmount, setMissingAmount] = useState<number | null>(null)
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null)
   const [split, setSplit] = useState<Cobro["split"]>(null)
@@ -41,7 +40,6 @@ export function useStellarPay(): Cobro {
     detener.current = null
     setPaymentStatus("idle")
     setPaymentUrl(null)
-    setLinkUrl(null)
     setMissingAmount(null)
     setExplorerUrl(null)
     setSplit(null)
@@ -57,9 +55,8 @@ export function useStellarPay(): Cobro {
       }
       try {
         const cobro = await stellarApi.crearCobro(usdAmount.toFixed(2), concept)
-        const paymentUrl = urlDePago(cobro)
+        const paymentUrl = paymentPageUrl(cobro.id)
         setPaymentUrl(paymentUrl)
-        setLinkUrl(paginaDePago(cobro.id))
         setSplit(detalleDelReparto(cobro))
         return { reference: cobro.id, paymentUrl, error: null }
       } catch (err) {
@@ -93,8 +90,6 @@ export function useStellarPay(): Cobro {
       const incompleto = cobro?.status === "UNDERPAID"
       if (incompleto) {
         setMissingAmount(Number(cobro.amount) - Number(cobro.received))
-        // El QR pasa a pedir solo lo que falta.
-        setPaymentUrl(urlDePago(cobro))
       }
       // Con un pago a medias no se corta la espera: ya hay dinero del cliente.
       if (cobro && !incompleto && Date.now() >= limite) {
@@ -113,7 +108,6 @@ export function useStellarPay(): Cobro {
 
   return {
     paymentUrl,
-    linkUrl,
     cryptoAmount: null,
     paymentStatus,
     missingAmount,

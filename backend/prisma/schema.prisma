@@ -5,7 +5,7 @@ generator client {
   // nombre que revienta en runtime ("did not initialize yet") si Node
   // resuelve ese en vez del generado. Generar a una carpeta propia evita
   // la resolución ambigua por completo.
-  output = "../generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -14,62 +14,62 @@ datasource db {
 }
 
 model MerchantOwner {
-  id                  String     @id @default(uuid())
-  pubkey              String     @unique
-  email               String?    
-  name                String?
-  embeddedWalletPda   String     @unique @map("embedded_wallet_pda")
-  createdAt           DateTime   @default(now())
+  id                String   @id @default(uuid())
+  pubkey            String   @unique
+  email             String?
+  name              String?
+  embeddedWalletPda String   @unique @map("embedded_wallet_pda")
+  createdAt         DateTime @default(now())
 
-  merchants           Merchant[]
+  merchants Merchant[]
 }
 
 model Merchant {
-  id                  String     @id @default(uuid())
-  merchantOwnerId     String
-  merchantIdOnchain   BigInt     @unique @map("merchant_id_onchain")
-  pdaAddress          String     @unique @map("pda_address")
-  pdaPaymentVault     String     @map("pda_payment_vault")
-  pdaGasVault         String     @map("pda_gas_vault")
-  name                String
-  feeBps              Int        @default(0) @map("fee_bps")
-  posFeeBps           Int        @default(0) @map("pos_fee_bps")
-  minPaymentAmount    BigInt     @default(0) @map("min_payment_amount")
-  isActive            Boolean    @default(true) @map("is_active")
-  totalVolume         BigInt     @default(0) @map("total_volume")
-  createdAt           DateTime   @default(now())
+  id                String   @id @default(uuid())
+  merchantOwnerId   String
+  merchantIdOnchain BigInt   @unique @map("merchant_id_onchain")
+  pdaAddress        String   @unique @map("pda_address")
+  pdaPaymentVault   String   @map("pda_payment_vault")
+  pdaGasVault       String   @map("pda_gas_vault")
+  name              String
+  feeBps            Int      @default(0) @map("fee_bps")
+  posFeeBps         Int      @default(0) @map("pos_fee_bps")
+  minPaymentAmount  BigInt   @default(0) @map("min_payment_amount")
+  isActive          Boolean  @default(true) @map("is_active")
+  totalVolume       BigInt   @default(0) @map("total_volume")
+  createdAt         DateTime @default(now())
 
-  owner               MerchantOwner          @relation(fields: [merchantOwnerId], references: [id])
-  destinations        MerchantDestination[]
-  terminals           PosTerminal[]
-  payments            Payment[]
+  owner        MerchantOwner         @relation(fields: [merchantOwnerId], references: [id])
+  destinations MerchantDestination[]
+  terminals    PosTerminal[]
+  payments     Payment[]
 }
 
 model MerchantDestination {
-  id                 String     @id @default(uuid())
-  merchantId         String
-  destinationPubkey  String     @map("destination_pubkey")
-  percentage         Int
-  positionIndex      Int        @map("position_index")
-  isActive           Boolean    @default(true) @map("is_active")
-  description        String?    @map("description")
-  createdAt          DateTime   @default(now())
+  id                String   @id @default(uuid())
+  merchantId        String
+  destinationPubkey String   @map("destination_pubkey")
+  percentage        Int
+  positionIndex     Int      @map("position_index")
+  isActive          Boolean  @default(true) @map("is_active")
+  description       String?  @map("description")
+  createdAt         DateTime @default(now())
 
-  merchant           Merchant   @relation(fields: [merchantId], references: [id])
+  merchant Merchant @relation(fields: [merchantId], references: [id])
 
   @@unique([merchantId, destinationPubkey])
 }
 
 model PosTerminal {
-  id                  String     @id @default(uuid())
-  merchantId          String
-  posTerminalId       String     @db.VarChar(32) @map("pos_terminal_id")
-  accessToken         String     @default(uuid()) @unique @map("access_token")
-  isActive            Boolean    @default(true) @map("is_active")
-  createdAt           DateTime   @default(now())
+  id            String   @id @default(uuid())
+  merchantId    String
+  posTerminalId String   @map("pos_terminal_id") @db.VarChar(32)
+  accessToken   String   @unique @default(uuid()) @map("access_token")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now())
 
-  merchant            Merchant   @relation(fields: [merchantId], references: [id])
-  payments            Payment[]
+  merchant Merchant  @relation(fields: [merchantId], references: [id])
+  payments Payment[]
 
   @@unique([merchantId, posTerminalId])
 }
@@ -81,24 +81,24 @@ enum PaymentStatus {
 }
 
 model Payment {
-  id                  String        @id @default(uuid())
-  txSignature         String        @unique @map("tx_signature")
-  merchantId          String
-  posTerminalId       String
-  payerPubkey         String        @map("payer_pubkey")
-  amountGross         BigInt        @map("amount_gross")
-  posFee              BigInt        @map("pos_fee")
-  gasFee              BigInt        @map("gas_fee")
-  dust                BigInt
+  id            String        @id @default(uuid())
+  txSignature   String        @unique @map("tx_signature")
+  merchantId    String
+  posTerminalId String
+  payerPubkey   String        @map("payer_pubkey")
+  amountGross   BigInt        @map("amount_gross")
+  posFee        BigInt        @map("pos_fee")
+  gasFee        BigInt        @map("gas_fee")
+  dust          BigInt
   // Moneda del cobro: decide con cuántos decimales se lee amountGross/posFee/
   // gasFee/dust. Todo lo registrado antes de este campo fue en USDC, por eso
   // el default cubre esas filas viejas sin tocarlas a mano.
-  token               String        @default("USDC")
-  timestamp           DateTime
-  status              PaymentStatus @default(PENDING)
+  token         String        @default("USDC")
+  timestamp     DateTime
+  status        PaymentStatus @default(PENDING)
 
-  merchant            Merchant      @relation(fields: [merchantId], references: [id])
-  terminal            PosTerminal   @relation(fields: [posTerminalId], references: [id])
+  merchant Merchant    @relation(fields: [merchantId], references: [id])
+  terminal PosTerminal @relation(fields: [posTerminalId], references: [id])
 }
 
 enum RelayerPaymentStatus {
@@ -112,15 +112,15 @@ enum RelayerPaymentStatus {
 // una fila; "pending" → "confirmed" se resuelve tomando el registro más
 // reciente por signature, igual que antes con el archivo.
 model RelayerPaymentLog {
-  id          String               @id @default(uuid())
-  signature   String               @map("signature")
-  slot        Int?
-  merchant    String
-  payer       String
-  amount      String
-  reference   String?
-  status      RelayerPaymentStatus
-  createdAt   DateTime             @default(now()) @map("created_at")
+  id        String               @id @default(uuid())
+  signature String               @map("signature")
+  slot      Int?
+  merchant  String
+  payer     String
+  amount    String
+  reference String?
+  status    RelayerPaymentStatus
+  createdAt DateTime             @default(now()) @map("created_at")
 
   @@index([signature])
   @@index([merchant])
@@ -216,16 +216,17 @@ model StellarCharge {
   payExpires DateTime?           @map("pay_expires_at")
   // Reparto manual, también congelado: lo que el comercio debe enviar a terceros
   // por este cobro, sin su propia parte. Su comisión está en splitFee. Va aparte
-  // de `splits` porque este cobro se paga con el QR estándar.
+  // de `splits` porque el cliente le paga todo al comercio.
   manualSplits     Json?               @map("manual_splits")
   // Último reparto que lo incluyó. Si falló, el cobro vuelve a estar pendiente.
   distributionId   String?             @map("distribution_id")
   // El comerciante decidió no repartirlo.
   splitDiscardedAt DateTime?           @map("split_discarded_at")
 
-  merchant StellarMerchant  @relation(fields: [merchantId], references: [id])
-  distribution StellarIntent?   @relation(fields: [distributionId], references: [id])
-  payments StellarPayment[]
+  merchant      StellarMerchant       @relation(fields: [merchantId], references: [id])
+  distribution  StellarIntent?        @relation(fields: [distributionId], references: [id])
+  payments      StellarPayment[]
+  emailPayments StellarEmailPayment[]
 
   @@index([merchantId, createdAt])
   @@index([distributionId])
@@ -245,6 +246,30 @@ model StellarPayment {
 
   @@index([chargeId])
   @@map("stellar_payment")
+}
+
+// Payment built for a customer who signs in with an email. They return only the
+// signature, never the transaction.
+model StellarEmailPayment {
+  id          String    @id @default(uuid())
+  chargeId    String    @map("charge_id")
+  userId      String    @map("user_id")
+  address     String
+  // The same transaction also gave the customer a test balance.
+  funded      Boolean
+  xdr         String
+  // Hash the customer signs. The network finds a fee-bump by it too.
+  txHash      String    @map("tx_hash")
+  expiresAt   DateTime  @map("expires_at")
+  submittedAt DateTime? @map("submitted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  charge StellarCharge @relation(fields: [chargeId], references: [id])
+
+  @@index([userId])
+  @@index([address])
+  @@index([funded, submittedAt])
+  @@map("stellar_email_payment")
 }
 
 enum StellarIntentKind {

@@ -12,10 +12,7 @@ export interface CobroGenerado {
  * así que usePOSController no sabe sobre cuál está cobrando.
  */
 export interface Cobro {
-  /** Contenido del QR. */
   paymentUrl: string | null
-  /** Página para pagar desde un navegador, si la red la tiene. */
-  linkUrl?: string | null
   /** Equivalente en la moneda elegida, cuando no coincide con el monto en USD. */
   cryptoAmount: number | null
   paymentStatus: PaymentStatus

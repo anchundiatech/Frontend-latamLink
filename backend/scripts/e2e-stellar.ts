@@ -75,7 +75,7 @@ try {
         sendMax: "2000",
         destination: cliente.publicKey(),
         destAsset: USDC,
-        destAmount: "3",
+        destAmount: "4",
       }),
     ]);
   })();
@@ -188,9 +188,9 @@ try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return { status: res.status, body: (await res.json()) as any };
   };
-  const yaPagado = (await publico("GET", cobro.id)).body;
-  assert.deepEqual([yaPagado.status, yaPagado.accounts], ["PAID", 1]);
-  assert.ok(yaPagado.explorerUrl);
+  const alreadyPaid = (await publico("GET", cobro.id)).body;
+  assert.deepEqual([alreadyPaid.status, alreadyPaid.amount], ["PAID", "2.0000000"]);
+  assert.equal((await publico("GET", "missing")).status, 404);
   const visto = (await publico("GET", conReparto.id)).body;
   assert.deepEqual([visto.status, visto.amount, visto.accounts], ["PENDING", "1.0000000", 3]);
   assert.ok(!JSON.stringify(visto).includes("Proveedor"));
@@ -241,10 +241,83 @@ try {
   ok("de dos pagos simultáneos entra uno solo");
   assert.equal((await enviarPago(firmar(segunda.body.xdr, cliente))).status, 409);
   assert.equal((await ana("POST", "/splits", { splits: [] })).body.length, 0);
-  assert.ok((await ana("POST", "/charges", { amount: "1" })).body.uri);
-  ok("sin reparto vuelve el QR estándar");
 
-  // ── Reparto manual: se cobra con el QR estándar y se reparte después ──
+  // ── Payment page without a split, after a partial payment from a wallet ──
+  const direct = (await ana("POST", "/charges", { amount: "0.3" })).body;
+  assert.ok(direct.uri);
+  await pagar(direct.address, "0.1", direct.memo);
+  const rest = (await publico("GET", direct.id)).body;
+  assert.deepEqual([rest.status, rest.amount, rest.accounts], ["PENDING", "0.2000000", 1]);
+  assert.equal(
+    (await publico("POST", `${direct.id}/transaction`, { address: claveAna.publicKey() })).status,
+    422,
+  );
+  const built = await publico("POST", `${direct.id}/transaction`, { address: destino });
+  assert.equal(built.status, 200, JSON.stringify(built.body));
+  const signed = firmar(built.body.xdr, cliente);
+  assert.equal((await publico("POST", `${direct.id}/submit`, signed)).status, 200);
+  assert.equal((await publico("POST", `${direct.id}/submit`, signed)).status, 200);
+  const [d1, d2] = await Promise.all([
+    ana("GET", `/charges/${direct.id}`),
+    publico("GET", direct.id),
+  ]);
+  assert.deepEqual([d1.body.status, d1.body.received], ["PAID", "0.3000000"]);
+  assert.equal(d1.body.payments.length, 2);
+  assert.equal(d2.body.status, "PAID");
+  ok("without a split, the page collects the rest and counts it once", d2.body.explorerUrl);
+
+  // ── Paying with an email: the customer starts with nothing at all ──
+  const customer = await usuario("customer");
+  const customerKey = Keypair.random();
+  assert.equal((await ana("POST", "/splits", { splits: reparto })).status, 200);
+  const sale = (await ana("POST", "/charges", { amount: "1" })).body;
+  const emailPath = `/checkout/${sale.id}/email-payment`;
+  const payer = { address: customerKey.publicKey() };
+  assert.equal((await publico("POST", `${sale.id}/email-payment`, payer)).status, 401);
+  const first = await customer("POST", emailPath, payer);
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  const firstSubmit = `${emailPath}/${first.body.id}/submit`;
+  assert.equal(
+    (await customer("POST", firstSubmit, firma(claveBeto, first.body.hashToSign))).status,
+    422,
+  );
+  const signature = firma(customerKey, first.body.hashToSign);
+  assert.equal((await beto("POST", firstSubmit, signature)).status, 404);
+  const [f1, f2] = await Promise.all([
+    customer("POST", firstSubmit, signature),
+    customer("POST", firstSubmit, signature),
+  ]);
+  assert.deepEqual([f1.status, f2.status], [200, 200], JSON.stringify([f1.body, f2.body]));
+  const paidSale = (await ana("GET", `/charges/${sale.id}`)).body;
+  assert.deepEqual([paidSale.status, paidSale.payments.length], ["PAID", 1]);
+  assert.equal(await saldoDe(customerKey), "4.0000000");
+  ok("email customer: account, test balance and split in one signature", paidSale.payments[0].explorerUrl);
+
+  assert.equal((await ana("POST", "/splits", { splits: [] })).status, 200);
+  const next = (await ana("POST", "/charges", { amount: "1.5" })).body;
+  const second = await customer("POST", `/checkout/${next.id}/email-payment`, payer);
+  assert.equal(second.status, 201, JSON.stringify(second.body));
+  const done = await customer(
+    "POST",
+    `/checkout/${next.id}/email-payment/${second.body.id}/submit`,
+    firma(customerKey, second.body.hashToSign),
+  );
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  const paidNext = (await ana("GET", `/charges/${next.id}`)).body;
+  assert.deepEqual([paidNext.status, paidNext.received], ["PAID", "1.5000000"]);
+  assert.equal(await saldoDe(customerKey), "2.5000000");
+  const noXlm = (await horizon.loadAccount(customerKey.publicKey())).balances.find(
+    (b) => b.asset_type === "native",
+  );
+  assert.equal(Number(noXlm?.balance), 0);
+  ok("second purchase from the balance, still with 0 XLM", paidNext.payments[0].explorerUrl);
+
+  const big = (await ana("POST", "/charges", { amount: "3" })).body;
+  const again = await customer("POST", `/checkout/${big.id}/email-payment`, payer);
+  assert.deepEqual([again.status, again.body.error], [422, "Insufficient balance: you have 2.5000000 USDC"]);
+  ok("the test balance is given only once");
+
+  // ── Reparto manual: el comercio cobra todo y reparte después ──
   assert.equal((await ana("POST", "/splits", { splits: reparto, mode: "MANUAL" })).status, 200);
   const vender = async (amount: string, porPagina = false) => {
     const c = (await ana("POST", "/charges", { amount })).body;
@@ -257,6 +330,9 @@ try {
       const propia = { address: claveAna.publicKey() };
       assert.equal((await publico("POST", `${c.id}/transaction`, propia)).status, 422);
       const p = await publico("POST", `${c.id}/transaction`, { address: destino });
+      // Un solo envío: la comisión del reparto manual no la paga el cliente.
+      const { operations } = TransactionBuilder.fromXDR(p.body.xdr, NETWORK_PASSPHRASE);
+      assert.equal(operations.length, 1);
       const firmado = firmar(p.body.xdr, cliente);
       const envios = await Promise.all([1, 2].map(() => publico("POST", `${c.id}/submit`, firmado)));
       assert.ok(envios.some((e) => e.body.status === "PAID"), JSON.stringify(envios));
@@ -279,21 +355,21 @@ try {
     [2, "0.6000000", "0.0048000"],
   );
   const yo = (await ana("GET", "/me")).body;
-  assert.deepEqual([yo.balance, yo.available], ["2.2000000", "1.6000000"]);
-  assert.equal((await ana("POST", "/payouts", { destination: destino, amount: "1.7" })).status, 422);
+  assert.deepEqual([yo.balance, yo.available], ["4.6000000", "4.0000000"]);
+  assert.equal((await ana("POST", "/payouts", { destination: destino, amount: "4.1" })).status, 422);
   ok("lo pendiente de repartir no se puede retirar");
 
   const viejo = (await ana("POST", "/distributions")).body;
-  const [d1, d2] = await Promise.all([ana("POST", "/distributions"), ana("POST", "/distributions")]);
+  const [r3, r4] = await Promise.all([ana("POST", "/distributions"), ana("POST", "/distributions")]);
   const firmarReparto = (d: typeof viejo) =>
     ana("POST", `/intents/${d.id}/submit`, firma(claveAna, d.hashToSign));
   assert.equal((await firmarReparto(viejo)).body.status, "FAILED");
   const enviados = [];
-  for (const d of [d1, d2]) if (d.status === 201) enviados.push((await firmarReparto(d.body)).body);
+  for (const d of [r3, r4]) if (d.status === 201) enviados.push((await firmarReparto(d.body)).body);
   assert.equal(enviados.filter((e) => e.status === "CONFIRMED").length, 1, JSON.stringify(enviados));
   assert.deepEqual(
     [await saldoDe(claveAna), await saldoDe(proveedor), await saldoDe(ahorro)],
-    ["1.6000000", "0.7440000", "0.2480000"],
+    ["4.0000000", "1.0416000", "0.3472000"],
   );
   const hecho = (await ana("GET", "/distributions")).body;
   assert.deepEqual([hecho.pending.charges, hecho.history.length], [0, 1]);
@@ -303,7 +379,7 @@ try {
   await vender("0.2");
   assert.equal((await ana("POST", "/distributions")).status, 201);
   assert.equal((await ana("POST", "/distributions/discard")).body.pending.charges, 0);
-  assert.equal((await ana("GET", "/me")).body.available, "1.8000000");
+  assert.equal((await ana("GET", "/me")).body.available, "4.2000000");
   ok("el comerciante puede quedarse con lo pendiente");
   console.log("\nTODO OK");
 } finally {

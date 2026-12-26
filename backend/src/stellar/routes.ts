@@ -7,6 +7,7 @@ import { sessionUser } from "./auth.js";
 import { EXPLORER_URL, PLATFORM_FEE_BPS, STELLAR_NETWORK, USDC } from "./config.js";
 import * as checkout from "./checkout.js";
 import * as distributions from "./distributions.js";
+import { startEmailPayment, submitEmailPayment } from "./emailPayments.js";
 import { StellarError } from "./errors.js";
 import * as service from "./service.js";
 import { MAX_DESTINOS } from "./splits.js";
@@ -120,6 +121,28 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
   );
 
   router.use(requireSession);
+
+  // Customer who pays with an email instead of a wallet.
+  router.post(
+    "/checkout/:id/email-payment",
+    validateBody(payerSchema),
+    responder(
+      (user, req) => startEmailPayment(user, String(req.params.id), req.body.address),
+      201,
+    ),
+  );
+  router.post(
+    "/checkout/:id/email-payment/:paymentId/submit",
+    validateBody(signatureSchema),
+    responder((user, req) =>
+      submitEmailPayment(
+        user,
+        String(req.params.id),
+        String(req.params.paymentId),
+        req.body.signature,
+      ),
+    ),
+  );
 
   router.get("/me", responder((user) => service.getMe(user)));
   router.post(

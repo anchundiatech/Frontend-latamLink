@@ -11,10 +11,7 @@ interface PaymentQRCodeProps {
   token: string
   cryptoAmount?: number | null
   missingAmount?: number | null
-  /** Contenido del QR. */
   paymentUrl: string | null
-  /** Lo que se copia y se abre. Sin él, es lo mismo que el QR. */
-  linkUrl?: string | null
   recipientAddress: string
   size?: number
 }
@@ -25,15 +22,14 @@ export function PaymentQRCode({
   cryptoAmount,
   missingAmount,
   paymentUrl,
-  linkUrl = paymentUrl,
   recipientAddress,
   size = 220,
 }: PaymentQRCodeProps) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = () => {
-    if (!linkUrl) return
-    navigator.clipboard.writeText(linkUrl)
+    if (!paymentUrl) return
+    navigator.clipboard.writeText(paymentUrl)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -105,9 +101,9 @@ export function PaymentQRCode({
         <p className="text-xs text-on-surface-variant text-center max-w-xs">
           Customer scans this QR code with their phone to pay.
         </p>
-        {linkUrl && (
+        {paymentUrl && (
           <a
-            href={linkUrl}
+            href={paymentUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 text-xs text-electric-purple hover:text-electric-purple/80 transition-colors"

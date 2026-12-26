@@ -15,7 +15,7 @@ import {
   PLATFORM_FEE_BPS,
   platformKeypair,
 } from "./config.js";
-import { exigirDestinosListos, guardarEnvios, leerEnvios, resolverPagoEnviado } from "./checkout.js";
+import { exigirDestinosListos, guardarEnvios, leerEnvios, refreshCharge } from "./checkout.js";
 import { StellarError, mensajeDeRechazo } from "./errors.js";
 import {
   type SubmitResult,
@@ -24,7 +24,6 @@ import {
   latestCursor,
   submit,
 } from "./network.js";
-import { leerPagos } from "./payments.js";
 import { reservado } from "./pending.js";
 import { type Destino, repartir } from "./splits.js";
 import {
@@ -83,8 +82,8 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
     concept: cobro.concept,
     memo: cobro.memo,
     address: cobro.address,
-    // El QR estándar admite un solo destino: con reparto se paga en la página
-    // de cobro (/checkout/:id).
+    // SEP-7 link for integrations that talk to a wallet directly. Our QR opens
+    // the payment page (/checkout/:id) instead. SEP-7 allows one destination.
     uri: cobro.splits
       ? null
       : buildPayUri({
@@ -437,14 +436,10 @@ export async function getCharge(userId: string, id: string) {
   });
   if (!cobro) throw new StellarError(404, "We couldn't find that charge");
   if (cobro.status === "PAID") return vistaCobro(cobro);
-  if (cobro.splits) {
-    await resolverPagoEnviado(cobro);
-    return vistaCobro(
-      await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
-    );
-  }
-
-  return vistaCobro(await leerPagos(cobro));
+  await refreshCharge(cobro);
+  return vistaCobro(
+    await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
+  );
 }
 
 export async function listCharges(userId: string, limit: number) {

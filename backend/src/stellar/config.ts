@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Asset, Horizon, Keypair, Networks } from "@stellar/stellar-sdk";
 import { KEYS_DIR } from "../config.js";
+import { parseAmount } from "./amounts.js";
 
 function enteroDeEntorno(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -51,6 +52,12 @@ if (PLATFORM_FEE_BPS >= 10_000) {
 // la comisión de red: sin techo, cualquiera con un email podría vaciarla.
 export const DAILY_ACTIVATIONS_CAP = enteroDeEntorno("STELLAR_DAILY_ACTIVATIONS_CAP", 50);
 export const DAILY_PAYOUTS_PER_MERCHANT = enteroDeEntorno("STELLAR_DAILY_PAYOUTS_PER_MERCHANT", 20);
+
+// Test USDC a customer who pays with an email receives the first time, so they
+// can try it without a faucet. "0" turns it off. Testnet only, like the service.
+const testBalance = process.env.STELLAR_TEST_BALANCE || "5";
+export const TEST_BALANCE = testBalance === "0" ? 0n : parseAmount(testBalance);
+export const DAILY_TEST_BALANCES_CAP = enteroDeEntorno("STELLAR_DAILY_TEST_BALANCES_CAP", 100);
 
 export const horizon = new Horizon.Server(HORIZON_URL);
 
