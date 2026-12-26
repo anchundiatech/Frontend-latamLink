@@ -23,7 +23,7 @@ export function TerminalSettings() {
           <input
             value={name}
             onChange={(e) => setMerchant({ name: e.target.value })}
-            className="w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-electric-purple/50"
+            className="w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-electric-purple/50"
           />
         </div>
         <div>
@@ -33,7 +33,7 @@ export function TerminalSettings() {
           <input
             value={terminalId}
             onChange={(e) => setMerchant({ terminalId: e.target.value })}
-            className="w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-sm text-on-surface font-mono focus:outline-none focus:border-electric-purple/50"
+            className="w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-sm text-on-surface font-mono focus:outline-none focus:border-electric-purple/50"
           />
         </div>
         <div>
@@ -48,7 +48,7 @@ export function TerminalSettings() {
             onChange={(e) =>
               setMerchant({ minPaymentAmount: Math.max(0, parseFloat(e.target.value) || 0) })
             }
-            className="w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-electric-purple/50"
+            className="w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-electric-purple/50"
           />
         </div>
       </div>
