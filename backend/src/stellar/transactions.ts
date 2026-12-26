@@ -111,6 +111,11 @@ export function buildSplitPayment(cliente: Account, pago: PagoRepartido): Transa
   return conReparto(builder(cliente, BASE_FEE), pago).setTimeout(CHECKOUT_TIMEOUT_S).build();
 }
 
+/** Reparto manual: lo firma el comerciante desde su cuenta y la red la paga la plataforma. */
+export function buildDistribution(merchant: Account, pago: PagoRepartido): Transaction {
+  return conReparto(builder(merchant, BASE_FEE), pago).setTimeout(TX_TIMEOUT_S).build();
+}
+
 /**
  * Comprueba que lo firmado sea exactamente el reparto esperado. No compara campo
  * por campo: arma de nuevo la transacción con los datos que sí elige el cliente

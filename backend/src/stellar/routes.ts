@@ -6,6 +6,7 @@ import { parseAmount } from "./amounts.js";
 import { sessionUser } from "./auth.js";
 import { EXPLORER_URL, PLATFORM_FEE_BPS, STELLAR_NETWORK, USDC } from "./config.js";
 import * as checkout from "./checkout.js";
+import * as distributions from "./distributions.js";
 import { StellarError } from "./errors.js";
 import * as service from "./service.js";
 import { MAX_DESTINOS } from "./splits.js";
@@ -45,6 +46,7 @@ export const signatureSchema = z.object({
   signature: z.string().regex(/^(0x)?[0-9a-fA-F]{128}$/, "expected a 64-byte signature in hex"),
 });
 export const splitsSchema = z.object({
+  mode: z.enum(["MANUAL", "AUTOMATIC"]).optional(),
   splits: z
     .array(
       z.object({
@@ -148,7 +150,16 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
   router.post(
     "/splits",
     validateBody(splitsSchema),
-    responder((user, req) => service.setSplits(user, req.body.splits)),
+    responder((user, req) => service.setSplits(user, req.body.splits, req.body.mode)),
+  );
+  router.get("/distributions", responder((user) => distributions.getDistributions(user)));
+  router.post(
+    "/distributions",
+    responder((user) => distributions.startDistribution(user), 201),
+  );
+  router.post(
+    "/distributions/discard",
+    responder((user) => distributions.discardPending(user)),
   );
   router.post(
     "/charges",
