@@ -5,7 +5,7 @@ import { Features } from './components/FeaturesSection'
 import HeroSection from './components/Hero'
 import HowItWorksSection from './components/HowItWorks'
 import StatsSection from './components/StatsSection'
-import SocialProofSection from './components/SocialProofSection'
+// import SocialProofSection from './components/SocialProofSection' - oculto por ahora
 import ManifestoSection from './components/ManifestoSection'
 import CompareSection from './components/CompareSection'
 import CountriesSection from './components/CountriesSection'
@@ -13,11 +13,11 @@ import CountriesSection from './components/CountriesSection'
 
 export default function LandingPage() {
   return (
-    <>
+    <div className="landing bg-background text-text-primary">
       <HeaderLanding />
       <HeroSection />
       <StatsSection />
-      <SocialProofSection />
+      {/* <SocialProofSection /> */}
       <HowItWorksSection />
       <Features />
       {/* <TeamSection /> */}
@@ -26,6 +26,6 @@ export default function LandingPage() {
       <CountriesSection />
       <CTASection />
       <Footer />
-    </>
+    </div>
   )
-}
+}
