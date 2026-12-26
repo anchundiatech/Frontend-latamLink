@@ -2,9 +2,10 @@
 
 import { useCallback, useState } from "react"
 import { Transaction } from "@solana/web3.js"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
-import { useCuentaDePago } from "./useCuentaDePago"
-import { usePrivyWallet } from "./usePrivyWallet"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
+import { useSolanaWallet } from "@/lib/wallet/solana/useSolanaWallet"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
 type Estado = "idle" | "firmando" | "enviando"
@@ -19,21 +20,21 @@ type Estado = "idle" | "firmando" | "enviando"
  */
 export function useRetiro() {
   const cuentaDePago = useCuentaDePago()
-  const wallet = usePrivyWallet()
+  const wallet = useSolanaWallet()
   const merchantPda = useMerchantStore((s) => s.merchantPda)
   const [estado, setEstado] = useState<Estado>("idle")
 
   const retirar = useCallback(
     async (params: { destino: string; monto: number }): Promise<{ signature: string }> => {
-      if (!cuentaDePago) throw new Error("Todavía estamos preparando tu cuenta de pago")
-      if (!wallet) throw new Error("No pudimos acceder a tu cuenta para firmar el retiro")
-      if (!merchantPda) throw new Error("Todavía no tenés un comercio creado")
-      if (params.monto <= 0) throw new Error("Ingresá un monto mayor que cero")
+      if (!cuentaDePago) throw new Error("We're still preparing your payment account")
+      if (!wallet) throw new Error("We couldn't access your account to sign the withdrawal")
+      if (!merchantPda) throw new Error("You haven't created a business yet")
+      if (params.monto <= 0) throw new Error("Enter an amount greater than zero")
 
       const config = await fetchBackendConfig()
-      if (!config.paymentTokenMint) throw new Error("El servicio de pagos no está configurado")
+      if (!config.paymentTokenMint) throw new Error("The payment service is not configured")
 
-      const build = await fetch("/api/payouts/build", {
+      const build = await fetchConSesion("/api/payouts/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -46,7 +47,7 @@ export function useRetiro() {
         }),
       })
       const armada = await build.json().catch(() => ({}))
-      if (!build.ok) throw new Error(armada.error ?? "No se pudo preparar el retiro")
+      if (!build.ok) throw new Error(armada.error ?? "Could not prepare the withdrawal")
 
       setEstado("firmando")
       let firmada: Transaction
@@ -59,7 +60,7 @@ export function useRetiro() {
 
       setEstado("enviando")
       try {
-        const res = await fetch("/api/payouts/submit", {
+        const res = await fetchConSesion("/api/payouts/submit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -69,7 +70,7 @@ export function useRetiro() {
           }),
         })
         const enviado = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(enviado.error ?? "No se pudo enviar el retiro")
+        if (!res.ok) throw new Error(enviado.error ?? "Could not send the withdrawal")
         return enviado as { signature: string }
       } finally {
         setEstado("idle")

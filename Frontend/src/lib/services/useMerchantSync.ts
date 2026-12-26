@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
-import { useCuentaDePago } from "./useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
+import { useFetchConSesion } from "./useFetchConSesion"
+import { esStellar } from "@/lib/config"
+import { useStellarMerchantSync } from "@/lib/stellar/useStellarMerchant"
 
 interface ApiDestination {
   id: string
@@ -47,8 +50,9 @@ const TOKEN_DECIMALS = 6
  * limpiaba el navegador o entraba desde el teléfono se encontraba sin su
  * comercio. Ahora el navegador es una copia: la fuente de verdad es la base.
  */
-export function useMerchantSync() {
+function useSolanaMerchantSync() {
   const walletAddress = useCuentaDePago()
+  const fetchConSesion = useFetchConSesion()
   const setMerchant = useMerchantStore((s) => s.setMerchant)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,7 +64,7 @@ export function useMerchantSync() {
     setError(null)
 
     try {
-      const res = await fetch(`/api/merchants?owner=${walletAddress}`)
+      const res = await fetchConSesion(`/api/merchants?owner=${walletAddress}`)
 
       if (res.status === 404) {
         // Todavía no dio de alta su comercio: no es un error.
@@ -69,7 +73,7 @@ export function useMerchantSync() {
       }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        throw new Error(body.error ?? "No se pudo cargar el comercio")
+        throw new Error(body.error ?? "Could not load the business")
       }
 
       const owner = (await res.json()) as ApiOwner
@@ -85,7 +89,7 @@ export function useMerchantSync() {
         .map((d) => ({
           id: d.id,
           address: d.destinationPubkey,
-          label: d.description ?? `Destino ${d.positionIndex + 1}`,
+          label: d.description ?? `Destination ${d.positionIndex + 1}`,
           percentage: d.percentage,
         }))
 
@@ -116,7 +120,7 @@ export function useMerchantSync() {
     } finally {
       setLoading(false)
     }
-  }, [walletAddress, setMerchant])
+  }, [walletAddress, setMerchant, fetchConSesion])
 
   useEffect(() => {
     void sync()
@@ -124,3 +128,5 @@ export function useMerchantSync() {
 
   return { loading, error, found, resync: sync }
 }
+
+export const useMerchantSync = esStellar ? useStellarMerchantSync : useSolanaMerchantSync

@@ -94,7 +94,8 @@ export function POSKioskLayout({ controller, onExitKiosk }: POSKioskLayoutProps)
               amount={c.amount}
               token={c.token}
               cryptoAmount={c.cryptoAmount}
-              solanaPayUrl={c.solanaPayUrl}
+              missingAmount={c.missingAmount}
+              paymentUrl={c.paymentUrl}
               recipientAddress={c.recipientAddress}
               size={320}
             />

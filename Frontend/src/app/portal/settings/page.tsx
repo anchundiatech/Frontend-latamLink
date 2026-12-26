@@ -5,6 +5,8 @@ import { Save } from "lucide-react"
 import { toast } from "sonner"
 import { WalletSettings } from "@/components/settings/WalletSettings"
 import { RetiroSettings } from "@/components/settings/RetiroSettings"
+import { RetiroStellar } from "@/components/settings/RetiroStellar"
+import { esStellar } from "@/lib/config"
 import { TokenSettings } from "@/components/settings/TokenSettings"
 import { TreasurySettings } from "@/components/settings/TreasurySettings"
 import { TerminalSettings } from "@/components/settings/TerminalSettings"
@@ -19,24 +21,30 @@ export default function SettingsPage() {
     <div>
       <div className="grid lg:grid-cols-2 gap-4">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="space-y-4"
         >
           <WalletSettings />
-          <ComingSoonOverlay>
-            <RetiroSettings />
-          </ComingSoonOverlay>
-          <TokenSettings />
+          {esStellar ? (
+            <RetiroStellar />
+          ) : (
+            <>
+              <ComingSoonOverlay>
+                <RetiroSettings />
+              </ComingSoonOverlay>
+              <TokenSettings />
+            </>
+          )}
         </motion.div>
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
           className="space-y-4"
         >
           <TerminalSettings />
-          <TreasurySettings />
+          {!esStellar && <TreasurySettings />}
         </motion.div>
       </div>
 
@@ -48,7 +56,7 @@ export default function SettingsPage() {
       >
         <button
           onClick={handleSave}
-          className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all duration-200 text-sm flex items-center justify-center gap-2"
+          className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm flex items-center justify-center gap-2"
         >
           <Save className="w-4 h-4" />
           Save All Settings

@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { esStellar } from "@/lib/config"
 
 export interface Destination {
   id: string
@@ -45,7 +46,7 @@ export interface MerchantState {
 
 const initialState = {
   userId: "",
-  name: "Mi Tienda",
+  name: "My Store",
   email: "",
   terminalId: "POS-001",
   paymentToken: "usdc" as const,
@@ -97,6 +98,7 @@ export const useMerchantStore = create<MerchantState>()(
         })),
       reset: () => set(initialState),
     }),
-    { name: "latamlink-merchant" }
+    // Copias separadas: una dirección de Solana no sirve para cobrar en Stellar.
+    { name: esStellar ? "latamlink-merchant-stellar" : "latamlink-merchant" }
   )
 )

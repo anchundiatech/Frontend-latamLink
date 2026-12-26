@@ -31,9 +31,9 @@ export function OnboardingWizard() {
           <div key={step.id} className="flex items-center flex-1">
             <div className="flex flex-col items-center">
               <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-heading font-medium transition-all duration-300 ${
+                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-heading font-medium transition-colors ${
                   currentStep > step.id
-                    ? "bg-electric-teal text-on-secondary"
+                    ? "bg-surface-container-high text-on-surface"
                     : currentStep === step.id
                       ? "bg-electric-purple text-white"
                       : "bg-surface-container text-on-surface-variant"
@@ -59,7 +59,7 @@ export function OnboardingWizard() {
               <div
                 className={`flex-1 h-px mx-3 -mt-6 ${
                   currentStep > step.id
-                    ? "bg-electric-teal/50"
+                    ? "bg-text-secondary"
                     : "bg-surface-container-highest"
                 }`}
               />
@@ -71,9 +71,9 @@ export function OnboardingWizard() {
       <AnimatePresence mode="wait">
         <motion.div
           key={currentStep}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
           {currentStep === 1 && (

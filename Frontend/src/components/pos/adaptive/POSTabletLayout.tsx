@@ -35,7 +35,7 @@ export function POSTabletLayout({ controller, onBack }: POSTabletLayoutProps) {
         {c.noWallet && (
           <div className="mb-6 p-3 glass rounded-lg border border-warning/20 text-center">
             <p className="text-xs text-warning font-heading">
-              Estamos preparando tu cuenta de pago. Esperá unos segundos.
+              We&apos;re preparing your payment account. Please wait a few seconds.
             </p>
           </div>
         )}
@@ -65,7 +65,8 @@ export function POSTabletLayout({ controller, onBack }: POSTabletLayoutProps) {
                   amount={c.amount}
                   token={c.token}
                   cryptoAmount={c.cryptoAmount}
-                  solanaPayUrl={c.solanaPayUrl}
+                  missingAmount={c.missingAmount}
+                  paymentUrl={c.paymentUrl}
                   recipientAddress={c.recipientAddress}
                 />
                 <div className="mt-6 p-4 glass rounded-xl text-center space-y-3 w-full">

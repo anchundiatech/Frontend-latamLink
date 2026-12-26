@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Percent,
 } from "lucide-react"
+import { getTokenDeIdentidad } from "@/lib/wallet/useSession"
 import { Connection } from "@solana/web3.js"
 import { fetchAllMerchantAccounts } from "@/lib/anchor/client"
 import { getTreasuryStatus, type TreasuryStatus } from "@/lib/actions/treasuryStatus"
@@ -58,7 +59,7 @@ export default function AdminPage() {
     try {
       const [merchants, treasuryStatus] = await Promise.all([
         fetchAllMerchantAccounts(connection).catch(() => []),
-        getTreasuryStatus(),
+        getTokenDeIdentidad().then(getTreasuryStatus),
       ])
 
       const rows: MerchantRow[] = merchants.map(({ publicKey, account }) => {
@@ -66,7 +67,7 @@ export default function AdminPage() {
         const feeBps = (account.feeBps ?? 0) + (account.posFeeBps ?? 0)
         return {
           address: publicKey.toBase58(),
-          terminalId: account.posTerminalId || "—",
+          terminalId: account.posTerminalId || "-",
           owner: account.owner.toBase58(),
           payments: Number(account.totalPaymentsReceived?.toString() ?? 0),
           volume,
@@ -107,25 +108,25 @@ export default function AdminPage() {
   const cards = [
     {
       label: "Platform Earnings",
-      value: stats ? formatCurrency(stats.earnings) : "—",
+      value: stats ? formatCurrency(stats.earnings) : "-",
       hint: "Estimated from on-chain fees",
       icon: DollarSign,
     },
     {
       label: "Total Transactions",
-      value: stats ? String(stats.transactions) : "—",
+      value: stats ? String(stats.transactions) : "-",
       hint: "Across all merchants",
       icon: ArrowLeftRight,
     },
     {
       label: "Processed Volume",
-      value: stats ? formatCurrency(stats.volume) : "—",
+      value: stats ? formatCurrency(stats.volume) : "-",
       hint: "All time",
       icon: Store,
     },
     {
       label: "Registered Merchants",
-      value: stats ? String(stats.merchants) : "—",
+      value: stats ? String(stats.merchants) : "-",
       hint: "On-chain accounts",
       icon: ShieldCheck,
     },
@@ -137,7 +138,7 @@ export default function AdminPage() {
     <div className="max-w-6xl mx-auto space-y-8">
       <section id="overview">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider">
+          <h2 className="text-xs font-heading font-medium text-on-surface-variant">
             Overview
           </h2>
           <button
@@ -154,13 +155,13 @@ export default function AdminPage() {
           {cards.map((card, i) => (
             <motion.div
               key={card.label}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               className="glass rounded-lg p-4"
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs text-on-surface-variant font-heading uppercase tracking-wider">
+                <span className="text-xs text-on-surface-variant font-heading">
                   {card.label}
                 </span>
                 <div className="w-8 h-8 rounded-lg bg-electric-purple/10 flex items-center justify-center shrink-0">
@@ -168,7 +169,7 @@ export default function AdminPage() {
                 </div>
               </div>
               {loading && !stats ? (
-                <div className="h-7 w-24 rounded bg-white/5 animate-pulse" />
+                <div className="h-7 w-24 rounded bg-surface-container-low" />
               ) : (
                 <p className="text-lg sm:text-xl font-heading font-semibold text-on-surface mb-1">
                   {card.value}
@@ -181,11 +182,11 @@ export default function AdminPage() {
       </section>
 
       <section id="treasury">
-        <h2 className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider mb-3">
+        <h2 className="text-xs font-heading font-medium text-on-surface-variant mb-3">
           Treasury
         </h2>
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
           className="glass rounded-lg p-4 sm:p-6"
@@ -249,11 +250,11 @@ export default function AdminPage() {
       </section>
 
       <section id="merchants">
-        <h2 className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider mb-3">
+        <h2 className="text-xs font-heading font-medium text-on-surface-variant mb-3">
           Merchants
         </h2>
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
           className="glass rounded-lg overflow-hidden"
@@ -261,7 +262,7 @@ export default function AdminPage() {
           {loading && !stats ? (
             <div className="p-6 space-y-2">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-10 rounded bg-white/5 animate-pulse" />
+                <div key={i} className="h-10 rounded bg-surface-container-low" />
               ))}
             </div>
           ) : !stats || stats.rows.length === 0 ? (
@@ -273,33 +274,33 @@ export default function AdminPage() {
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-white/5">
-                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+                  <tr className="border-b border-border">
+                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant">
                       Terminal
                     </th>
-                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider hidden md:table-cell">
+                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant hidden md:table-cell">
                       Owner
                     </th>
-                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider hidden sm:table-cell">
+                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant hidden sm:table-cell">
                       Payments
                     </th>
-                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant">
                       Volume
                     </th>
-                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant">
                       Earnings
                     </th>
-                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+                    <th className="text-left px-4 py-3 text-xs font-heading text-on-surface-variant">
                       Status
                     </th>
-                    <th className="text-right px-4 py-3 text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+                    <th className="text-right px-4 py-3 text-xs font-heading text-on-surface-variant">
                       Fees
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {stats.rows.map((row) => (
-                    <tr key={row.address} className="border-b border-white/5 last:border-0">
+                    <tr key={row.address} className="border-b border-border last:border-0">
                       <td className="px-4 py-3 text-sm font-mono text-on-surface">
                         {row.terminalId}
                       </td>
@@ -320,7 +321,7 @@ export default function AdminPage() {
                           className={`text-xs font-heading px-2 py-0.5 rounded ${
                             row.isActive
                               ? "text-success bg-success/10"
-                              : "text-on-surface-variant bg-white/5"
+                              : "text-on-surface-variant bg-surface-container-low"
                           }`}
                         >
                           {row.isActive ? "Active" : "Inactive"}

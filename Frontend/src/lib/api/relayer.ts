@@ -34,7 +34,7 @@ export async function callRelayer<T>({
 }: RelayerRequest): Promise<T> {
   if (operator && !RELAYER_ADMIN_API_KEY) {
     throw new RelayerError(
-      "Falta configurar RELAYER_ADMIN_API_KEY para operar contra el relayer",
+      "RELAYER_ADMIN_API_KEY must be set to use the relayer",
       503
     )
   }
@@ -57,7 +57,7 @@ export async function callRelayer<T>({
   } catch (error) {
     // El relayer caído no puede parecer un error del comercio.
     throw new RelayerError(
-      `No se pudo contactar con el servicio de pagos: ${(error as Error).message}`,
+      `Could not reach the payment service: ${(error as Error).message}`,
       503
     )
   } finally {
@@ -69,7 +69,7 @@ export async function callRelayer<T>({
 
   if (!response.ok) {
     const message =
-      typeof payload.error === "string" ? payload.error : "El servicio de pagos rechazó la solicitud"
+      typeof payload.error === "string" ? payload.error : "The payment service rejected the request"
     throw new RelayerError(message, response.status)
   }
 

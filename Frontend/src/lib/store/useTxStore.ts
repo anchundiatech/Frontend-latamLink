@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import type { PersistedPaymentStatus } from "@/lib/payments/paymentStatus"
 
 export interface PaymentTx {
@@ -10,6 +11,8 @@ export interface PaymentTx {
   terminal: string
   payer: string
   signature: string
+  /** Comprobante público, si la red tiene uno. */
+  explorerUrl?: string
 }
 
 interface ApiPayment {
@@ -27,6 +30,8 @@ interface TxStore {
   transactions: PaymentTx[]
   loading: boolean
   lastFetched: number
+  /** Actualiza el historial con `leer`; `null` conserva lo que ya había. */
+  cargar: (leer: () => Promise<PaymentTx[] | null>) => Promise<void>
   fetch: (merchantDbId: string, terminalId: string) => Promise<void>
 }
 
@@ -52,13 +57,13 @@ const estadoLegible = {
  * token: esa wallet ya no recibe nada. La base guarda el importe, las
  * comisiones y la terminal exactos de cada cobro.
  */
-export const useTxStore = create<TxStore>((set) => ({
+export const useTxStore = create<TxStore>((set, get) => ({
   transactions: [],
   loading: false,
   lastFetched: 0,
-  fetch: async (merchantDbId, terminalId) => {
+  cargar: async (leer) => {
     const now = Date.now()
-    const state = useTxStore.getState()
+    const state = get()
     if (state.lastFetched > now - CACHE_MS || inFlight) {
       await inFlight
       return
@@ -68,27 +73,11 @@ export const useTxStore = create<TxStore>((set) => ({
 
     inFlight = (async () => {
       try {
-        const res = await fetch(`/api/payments?merchantId=${merchantDbId}&limit=50`)
-        if (!res.ok) return
-
-        const { payments } = (await res.json()) as { payments: ApiPayment[] }
-
-        set({
-          transactions: payments.map((p) => ({
-            id: p.id,
-            amount: Number(p.amountGross) / 10 ** DECIMALS[p.token],
-            token: p.token,
-            status: estadoLegible[p.status],
-            date: new Date(p.timestamp),
-            terminal: p.terminal?.posTerminalId ?? terminalId,
-            payer: p.payerPubkey,
-            signature: `${p.txSignature.slice(0, 4)}...${p.txSignature.slice(-4)}`,
-          })),
-          lastFetched: now,
-        })
+        const transactions = await leer()
+        if (transactions) set({ transactions, lastFetched: now })
       } catch (err) {
         // Un fallo de red no debe romper el panel: se conserva lo último leído.
-        console.error("No se pudo actualizar el historial de pagos:", err)
+        console.error("Could not refresh the payment history:", err)
       } finally {
         set({ loading: false })
         inFlight = null
@@ -97,4 +86,21 @@ export const useTxStore = create<TxStore>((set) => ({
 
     await inFlight
   },
+  fetch: (merchantDbId, terminalId) =>
+    get().cargar(async () => {
+      const res = await fetchConSesion(`/api/payments?merchantId=${merchantDbId}&limit=50`)
+      if (!res.ok) return null
+
+      const { payments } = (await res.json()) as { payments: ApiPayment[] }
+      return payments.map((p) => ({
+        id: p.id,
+        amount: Number(p.amountGross) / 10 ** DECIMALS[p.token],
+        token: p.token,
+        status: estadoLegible[p.status],
+        date: new Date(p.timestamp),
+        terminal: p.terminal?.posTerminalId ?? terminalId,
+        payer: p.payerPubkey,
+        signature: `${p.txSignature.slice(0, 4)}...${p.txSignature.slice(-4)}`,
+      }))
+    }),
 }))

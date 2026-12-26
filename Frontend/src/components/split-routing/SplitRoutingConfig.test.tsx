@@ -20,7 +20,7 @@ vi.mock("@/lib/services/useCreateMerchant", () => ({
 }))
 
 // Las billeteras vinculadas son opcionales; en los tests no hay ninguna.
-vi.mock("@/lib/services/useWalletsVinculadas", () => ({
+vi.mock("@/lib/wallet/useWalletsVinculadas", () => ({
   useWalletsVinculadas: () => ({ wallets: [], vincular: vi.fn(), listo: true }),
 }))
 
@@ -34,7 +34,7 @@ const VALID_ADDRESS_2 = Keypair.generate().publicKey.toBase58()
 async function addRecipient(label: string, address: string) {
   const user = userEvent.setup()
   await user.type(screen.getByPlaceholderText("Label"), label)
-  await user.type(screen.getByPlaceholderText("Dirección de billetera"), address)
+  await user.type(screen.getByPlaceholderText("Wallet address"), address)
   await user.click(screen.getByRole("button", { name: /add/i }))
 }
 

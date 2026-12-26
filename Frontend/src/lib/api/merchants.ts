@@ -1,3 +1,5 @@
+import { fetchConSesion } from "./fetchConSesion"
+
 export interface UpdateMerchantConfigInput {
   destinations: string[]
   percentages: number[]
@@ -6,13 +8,12 @@ export interface UpdateMerchantConfigInput {
   minPaymentAmount: string
 }
 
-// El admin es el único que firma esto (la ruta lo relaya con la wallet de
-// la plataforma) — el comerciante nunca llega a este endpoint.
+// Edición de comisiones desde el panel. El servidor solo las acepta de un admin.
 export async function updateMerchantConfig(
   address: string,
   input: UpdateMerchantConfigInput
 ): Promise<{ signature: string }> {
-  const res = await fetch(`/api/merchants/${address}/config`, {
+  const res = await fetchConSesion(`/api/merchants/${address}/config`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -20,7 +21,7 @@ export async function updateMerchantConfig(
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new Error(data?.error || "No se pudo actualizar la configuración del comercio")
+    throw new Error(data?.error || "Could not update the business configuration")
   }
   return data
 }

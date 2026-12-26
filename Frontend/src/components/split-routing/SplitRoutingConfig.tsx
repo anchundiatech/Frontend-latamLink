@@ -6,15 +6,16 @@ import { motion } from "framer-motion"
 import { toast } from "sonner"
 import { PublicKey } from "@solana/web3.js"
 import { WalletDestinationCard } from "./WalletDestinationCard"
+import { rebalancear } from "@/lib/payments/rebalancear"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCreateMerchant } from "@/lib/services/useCreateMerchant"
-import { useWalletsVinculadas } from "@/lib/services/useWalletsVinculadas"
+import { useWalletsVinculadas } from "@/lib/wallet/useWalletsVinculadas"
 import { useUpdateMerchantConfig } from "@/lib/services/useUpdateMerchantConfig"
 
 const cardColors = ["#a855f7", "#2dd4bf", "#adc6ff"]
 
 export function SplitRoutingConfig() {
-  const { destinations, merchantPda, addDestination, removeDestination, updateDestination } =
+  const { destinations, merchantPda, addDestination, removeDestination, setMerchant } =
     useMerchantStore()
   const [newLabel, setNewLabel] = useState("")
   const [newAddress, setNewAddress] = useState("")
@@ -63,36 +64,8 @@ export function SplitRoutingConfig() {
     toast.success("Recipient added")
   }
 
-  // Moving one slider rebalances the rest proportionally so the total always
-  // stays at 100% — the merchant never has to do the arithmetic by hand.
   const handlePercentageChange = (id: string, value: number) => {
-    const others = destinations.filter((d) => d.id !== id)
-    if (others.length === 0) {
-      updateDestination(id, { percentage: value })
-      return
-    }
-
-    const remaining = 100 - value
-    const othersTotal = others.reduce((sum, d) => sum + d.percentage, 0)
-
-    let allocated = 0
-    others.forEach((d, i) => {
-      let share: number
-      if (i === others.length - 1) {
-        share = remaining - allocated
-      } else {
-        // floor keeps the running total under `remaining`, so the last
-        // destination can always absorb the exact difference.
-        share =
-          othersTotal > 0
-            ? Math.floor((d.percentage / othersTotal) * remaining)
-            : Math.floor(remaining / others.length)
-        allocated += share
-      }
-      updateDestination(d.id, { percentage: Math.max(0, share) })
-    })
-
-    updateDestination(id, { percentage: value })
+    setMerchant({ destinations: rebalancear(destinations, id, value) })
   }
 
   const handleSave = async () => {
@@ -158,13 +131,13 @@ export function SplitRoutingConfig() {
           ))}
         </div>
 
-        <div className="mt-4 p-4 rounded-lg bg-white/2 space-y-3">
-          <p className="text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+        <div className="mt-4 p-4 rounded-lg bg-surface-container-low space-y-3">
+          <p className="text-xs font-heading text-on-surface-variant">
             Add Recipient
           </p>
           <p className="text-xs text-on-surface-variant/70">
-            Pegá la dirección de una billetera de Solana. Nos encargamos de
-            prepararla para recibir cobros.
+            Paste a Solana wallet address. We&apos;ll take care of preparing it to
+            receive payments.
           </p>
 
           {wallets.length > 0 && (
@@ -174,9 +147,9 @@ export function SplitRoutingConfig() {
                   key={w.address}
                   type="button"
                   onClick={() => setNewAddress(w.address)}
-                  className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[11px] font-mono text-on-surface-variant transition-colors"
+                  className="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-mono text-on-surface-variant transition-colors"
                 >
-                  {w.esDeLaCuenta ? "Mi cuenta" : "Mi billetera"} · {w.address.slice(0, 4)}…{w.address.slice(-4)}
+                  {w.esDeLaCuenta ? "My account" : "My wallet"} · {w.address.slice(0, 4)}…{w.address.slice(-4)}
                 </button>
               ))}
             </div>
@@ -186,13 +159,13 @@ export function SplitRoutingConfig() {
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               placeholder="Label"
-              className="bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50"
+              className="bg-surface-container-low border border-border rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50"
             />
             <input
               value={newAddress}
               onChange={(e) => setNewAddress(e.target.value)}
-              placeholder="Dirección de billetera"
-              className="sm:col-span-1 bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50 font-mono"
+              placeholder="Wallet address"
+              className="sm:col-span-1 bg-surface-container-low border border-border rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50 font-mono"
             />
             <button
               onClick={handleAdd}
@@ -208,7 +181,7 @@ export function SplitRoutingConfig() {
       <button
         onClick={handleSave}
         disabled={totalPercentage !== 100 || saving}
-        className="w-full bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-30 disabled:cursor-not-allowed text-white font-heading font-medium py-3 rounded-default transition-all duration-200 text-sm flex items-center justify-center gap-2"
+        className="w-full bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-30 disabled:cursor-not-allowed text-white font-heading font-medium py-3 rounded-default transition-colors text-sm flex items-center justify-center gap-2"
       >
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         {saving ? "Saving..." : "Save Configuration"}

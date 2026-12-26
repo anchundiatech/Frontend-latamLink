@@ -42,11 +42,11 @@ export function POSKeypad({ amount, onAmountChange, size = "default" }: POSKeypa
           key={key}
           onClick={() => handleKey(key)}
           aria-label={key === "backspace" ? "Delete last digit" : key}
-          className={`${buttonSizeClass} rounded-default font-heading transition-all duration-150 active:scale-95 ${
+          className={`${buttonSizeClass} rounded-default font-heading transition-[background-color,transform] duration-150 active:scale-[0.97] ${
             key === "backspace"
-              ? "bg-surface-container-highest text-on-surface-variant hover:bg-surface-container-high"
+              ? "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
               : key === "."
-                ? "bg-surface-container text-on-surface font-bold hover:bg-surface-container-high"
+                ? "glass glass-hover text-on-surface"
                 : "glass glass-hover text-on-surface"
           }`}
         >

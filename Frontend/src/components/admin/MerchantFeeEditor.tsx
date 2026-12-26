@@ -23,7 +23,7 @@ interface MerchantFeeEditorProps {
   onSaved: () => void
 }
 
-// El comerciante nunca ve esto — solo el admin, y solo acá, cambia cuánto
+// El comerciante nunca ve esto - solo el admin, y solo acá, cambia cuánto
 // cobra la plataforma o la terminal por transacción (AGENTS.md: eso es lo
 // que "no conoce" el comerciante).
 export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantFeeEditorProps) {
@@ -50,11 +50,11 @@ export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantF
     const posBps = Math.round(parseFloat(posFee) * 100)
 
     if (!Number.isFinite(platformBps) || platformBps < 0 || platformBps > 10_000) {
-      toast.error("La comisión de plataforma debe estar entre 0% y 100%")
+      toast.error("The platform fee must be between 0% and 100%")
       return
     }
     if (!Number.isFinite(posBps) || posBps < 0 || posBps > 10_000) {
-      toast.error("La comisión de POS debe estar entre 0% y 100%")
+      toast.error("The POS fee must be between 0% and 100%")
       return
     }
 
@@ -107,7 +107,7 @@ export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantF
           </div>
 
           <p className="text-xs text-on-surface-variant mt-3 mb-5">
-            This is admin-only configuration — merchants never see or set these values.
+            This is admin-only configuration - merchants never see or set these values.
           </p>
 
           <div className="space-y-4">
@@ -122,7 +122,7 @@ export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantF
                 value={platformFee}
                 onChange={(e) => setPlatformFee(e.target.value)}
                 disabled={saving}
-                className="mt-1 w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-sm font-mono text-on-surface focus:outline-none focus:border-electric-purple/50 disabled:opacity-60"
+                className="mt-1 w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-sm font-mono text-on-surface focus:outline-none focus:border-electric-purple/50 disabled:opacity-60"
               />
             </label>
             <label className="block">
@@ -136,7 +136,7 @@ export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantF
                 value={posFee}
                 onChange={(e) => setPosFee(e.target.value)}
                 disabled={saving}
-                className="mt-1 w-full bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-sm font-mono text-on-surface focus:outline-none focus:border-electric-purple/50 disabled:opacity-60"
+                className="mt-1 w-full bg-surface-container-low border border-border rounded-default px-3 py-2 text-sm font-mono text-on-surface focus:outline-none focus:border-electric-purple/50 disabled:opacity-60"
               />
             </label>
           </div>
@@ -145,7 +145,7 @@ export function MerchantFeeEditor({ merchant, onOpenChange, onSaved }: MerchantF
             <Dialog.Close asChild>
               <button
                 disabled={saving}
-                className="px-4 py-2 rounded-lg text-xs font-heading text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 rounded-lg text-xs font-heading text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer disabled:opacity-60"
               >
                 Cancel
               </button>

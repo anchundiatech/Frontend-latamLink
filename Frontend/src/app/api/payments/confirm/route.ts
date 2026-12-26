@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { conSesion, exigirComercioPropio, exigirWalletPropia } from "@/lib/api/session"
 import { RelayerError, callRelayer } from "@/lib/api/relayer"
 
 export const dynamic = "force-dynamic"
@@ -12,20 +13,23 @@ const bodySchema = z.object({
 })
 
 // Avisa que un cobro por transferencia directa se confirmó, para que quede
-// en el historial. No hace falta credencial: el relayer relee la transacción
-// real antes de creerle nada a lo que mande el navegador.
-export async function POST(request: Request) {
+// en el historial. El relayer relee la transacción real antes de creerle nada a
+// lo que mande el navegador.
+export const POST = conSesion(async (request, sesion) => {
   let body: unknown
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: "Datos de confirmación inválidos o incompletos" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid or incomplete confirmation data" }, { status: 400 })
   }
+
+  exigirWalletPropia(sesion, parsed.data.ownerPubkey)
+  await exigirComercioPropio(sesion, (m) => m.pdaAddress === parsed.data.merchantPda)
 
   try {
     const result = await callRelayer({
@@ -38,4 +42,4 @@ export async function POST(request: Request) {
     const status = error instanceof RelayerError ? error.status : 500
     return NextResponse.json({ error: (error as Error).message }, { status })
   }
-}
+})

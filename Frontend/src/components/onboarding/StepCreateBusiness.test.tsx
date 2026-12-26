@@ -6,8 +6,8 @@ import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
 const WALLET_ADDRESS = "2f9EpTUNzFo67EJcYqQGaGqJURJUTLaYNaKdWTR9Wu8W"
 
-vi.mock("@privy-io/react-auth", () => ({
-  usePrivy: () => ({ user: null }),
+vi.mock("@/lib/wallet/useSession", () => ({
+  useSession: () => ({ email: "" }),
 }))
 
 // El hook devuelve directamente la dirección de la cuenta de pago (o null
@@ -15,13 +15,13 @@ vi.mock("@privy-io/react-auth", () => ({
 const cuentaMock: { current: string | null } = { current: WALLET_ADDRESS }
 
 // La cuenta de pago la crea Privy con el login: la app la lee de la sesión.
-vi.mock("@/lib/services/useCuentaDePago", () => ({
+vi.mock("@/lib/wallet/useCuentaDePago", () => ({
   useCuentaDePago: () => cuentaMock.current,
 }))
 
-async function fillAndSubmit(name = "Mi Tienda", email = "merchant@test.com") {
+async function fillAndSubmit(name = "My Store", email = "merchant@test.com") {
   const user = userEvent.setup()
-  if (name) await user.type(screen.getByPlaceholderText("Mi Tienda"), name)
+  if (name) await user.type(screen.getByPlaceholderText("My Store"), name)
   if (email) await user.type(screen.getByPlaceholderText("merchant@tutienda.com"), email)
   await user.click(screen.getByRole("button", { name: /create business account/i }))
 }
@@ -42,7 +42,7 @@ describe("StepCreateBusiness", () => {
     const state = useMerchantStore.getState()
     expect(state.isActive).toBe(true)
     expect(state.walletAddress).toBe(WALLET_ADDRESS)
-    expect(state.name).toBe("Mi Tienda")
+    expect(state.name).toBe("My Store")
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1), { timeout: 2500 })
   })
 
@@ -62,7 +62,7 @@ describe("StepCreateBusiness", () => {
     render(<StepCreateBusiness onNext={onNext} />)
 
     const user = userEvent.setup()
-    await user.type(screen.getByPlaceholderText("Mi Tienda"), "Mi Tienda")
+    await user.type(screen.getByPlaceholderText("My Store"), "My Store")
     await user.type(screen.getByPlaceholderText("merchant@tutienda.com"), "not-an-email")
     // Native type="email" validation would block the submit before zod runs;
     // dispatch the submit event directly to exercise the zod layer.

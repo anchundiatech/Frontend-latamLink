@@ -6,7 +6,7 @@ import { useRouter, usePathname } from "next/navigation"
 import { Sidebar } from "@/components/portal/Sidebar"
 import { Menu, LogOut } from "lucide-react"
 import { Logo } from "@/components/Logo"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useMerchantSync } from "@/lib/services/useMerchantSync"
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
@@ -28,7 +28,7 @@ export default function PortalLayout({
   const [checking, setChecking] = useState(true)
   const [signOutOpen, setSignOutOpen] = useState(false)
   const { name } = useMerchantStore()
-  const { authenticated, user, logout: privyLogout } = usePrivy()
+  const { ready, authenticated, userId: currentUserId, email, logout } = useSession()
   const router = useRouter()
   const pathname = usePathname()
   const page = pageTitles[pathname]
@@ -38,13 +38,15 @@ export default function PortalLayout({
   const { loading: sincronizando, found: comercioEnLaBase } = useMerchantSync()
 
   useEffect(() => {
+    // Mientras Privy carga todavía no se sabe si hay sesión: sin esta espera,
+    // recargar una página del portal expulsaba al login.
+    if (!ready) return
     if (!authenticated) {
       router.replace("/login")
       return
     }
 
     const { userId: storedUserId } = useMerchantStore.getState()
-    const currentUserId = user?.id ?? ""
 
     if (storedUserId && storedUserId !== currentUserId) {
       useMerchantStore.getState().reset()
@@ -71,7 +73,7 @@ export default function PortalLayout({
     }
 
     setChecking(false)
-  }, [authenticated, router, user, sincronizando, comercioEnLaBase])
+  }, [ready, authenticated, router, currentUserId, sincronizando, comercioEnLaBase])
 
   if (checking) {
     return (
@@ -85,7 +87,7 @@ export default function PortalLayout({
     <div className="h-dvh flex overflow-hidden">
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex-1 lg:pl-64 h-full flex flex-col min-w-0">
-        <header className="glass border-b border-white/5 min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
+        <header className="bg-surface border-b border-border min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"
@@ -98,7 +100,7 @@ export default function PortalLayout({
           </div>
           {page && (
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-heading font-semibold text-on-surface leading-tight truncate">
+              <h1 className="text-sm sm:text-base font-medium text-on-surface leading-tight truncate">
                 {page.title}
               </h1>
               {page.subtitle && (
@@ -112,12 +114,12 @@ export default function PortalLayout({
             <div className="hidden sm:flex items-center gap-2 text-right">
               <p className="text-xs font-heading text-on-surface">{name}</p>
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-success/10">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                <span className="text-[10px] font-heading text-success">Active</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                <span className="text-xs font-heading text-success">Active</span>
               </div>
             </div>
-            <span className="hidden sm:block text-[10px] text-on-surface-variant/60 font-mono">
-              {user?.email?.address ?? user?.google?.email ?? ""}
+            <span className="hidden sm:block text-xs text-on-surface-variant font-mono">
+              {email}
             </span>
             <button
               onClick={() => setSignOutOpen(true)}
@@ -137,7 +139,7 @@ export default function PortalLayout({
           description="You'll need to sign in again to access your POS terminal and dashboard."
           confirmLabel="Sign out"
           onConfirm={() => {
-            privyLogout()
+            logout()
             router.push("/")
           }}
         />
@@ -145,7 +147,7 @@ export default function PortalLayout({
         <main
           className={
             isPos
-              ? "flex-1 min-h-0 overflow-y-auto p-2 sm:p-4 flex flex-col"
+              ? "flex-1 min-h-0 overflow-y-auto p-2 sm:p-4 flex flex-col [&>*]:w-full"
               : "flex-1 min-h-0 overflow-y-auto p-4 lg:p-8"
           }
         >

@@ -2,8 +2,11 @@
 
 import { useCallback } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
+import { useFetchConSesion } from "./useFetchConSesion"
 import { fetchBackendConfig, toMinimalUnits } from "./useBackendConfig"
-import { useCuentaDePago } from "./useCuentaDePago"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
+import { esStellar } from "@/lib/config"
+import { useStellarCreateMerchant } from "@/lib/stellar/useStellarMerchant"
 
 export interface CreatedMerchant {
   merchant: string
@@ -28,22 +31,23 @@ export interface CreatedMerchant {
  * Ahora lo crea el relayer con la wallet de la plataforma: las comisiones son
  * de la plataforma y el comercio no firma ni paga nada.
  */
-export function useCreateMerchant() {
+function useSolanaCreateMerchant() {
   // La cuenta de pago sale de la sesión: Privy la crea al entrar con Google y
   // el comerciante no conecta nada.
   const cuentaDePago = useCuentaDePago()
+  const fetchConSesion = useFetchConSesion()
 
   const create = useCallback(async (): Promise<CreatedMerchant> => {
     if (!cuentaDePago) {
       throw new Error(
-        "Todavía estamos preparando tu cuenta de pago. Probá de nuevo en unos segundos."
+        "We're still preparing your payment account. Please try again in a few seconds."
       )
     }
 
     const config = await fetchBackendConfig()
     if (!config.paymentTokenMint) {
       throw new Error(
-        "El backend todavía no tiene un token de pago configurado. Ejecutá la preparación de devnet."
+        "The backend has no payment token configured yet. Run the devnet setup."
       )
     }
 
@@ -55,20 +59,18 @@ export function useCreateMerchant() {
 
     const active = store.destinations.filter((d) => d.percentage > 0 && d.address.trim())
     if (active.length === 0) {
-      throw new Error("Configurá al menos un destino con su porcentaje")
+      throw new Error("Set at least one destination with its percentage")
     }
 
-    const res = await fetch("/api/merchants", {
+    const res = await fetchConSesion("/api/merchants", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: store.name || "Comercio LatamLink",
+        name: store.name || "LatamLink business",
         posTerminalId: store.terminalId || "TERM-001",
         paymentTokenMint: config.paymentTokenMint,
         destinations: active.map((d) => d.address.trim()),
         percentages: active.map((d) => d.percentage),
-        feeBps: store.feeBps ?? 0,
-        posFeeBps: store.posFeeBps ?? 0,
         // El comercio escribe "1" pensando en 1 USDC; on-chain son millonésimas.
         minPaymentAmount: toMinimalUnits(store.minPaymentAmount || 0, config.tokenDecimals),
         // Identidad del comerciante: con esta wallet recupera su comercio
@@ -81,7 +83,7 @@ export function useCreateMerchant() {
 
     const payload = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(payload.error ?? "No se pudo crear el comercio")
+      throw new Error(payload.error ?? "Could not create the business")
     }
 
     const created = payload as CreatedMerchant
@@ -97,7 +99,9 @@ export function useCreateMerchant() {
     })
 
     return created
-  }, [cuentaDePago])
+  }, [cuentaDePago, fetchConSesion])
 
   return { create }
 }
+
+export const useCreateMerchant = esStellar ? useStellarCreateMerchant : useSolanaCreateMerchant

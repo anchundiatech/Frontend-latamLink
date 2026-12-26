@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { motion } from "framer-motion"
 import {
   CreditCard,
   LayoutDashboard,
@@ -13,6 +12,7 @@ import {
   Store,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { esStellar } from "@/lib/config"
 import { Logo } from "@/components/Logo"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 
@@ -20,8 +20,10 @@ const navItems = [
 
   { name: "Dashboard", href: "/portal/dashboard", icon: LayoutDashboard },
   { name: "POS Terminal", href: "/portal/pos", icon: CreditCard },
-  // Oculto por ahora: todavía no queda del todo bien.
-  // { name: "Split Routing", href: "/portal/split-routing", icon: GitBranch },
+  // En Solana sigue oculto: todavía no queda del todo bien.
+  ...(esStellar
+    ? [{ name: "Split Routing", href: "/portal/split-routing", icon: GitBranch }]
+    : []),
   { name: "Transactions", href: "/portal/transactions", icon: ArrowLeftRight },
   { name: "Settings", href: "/portal/settings", icon: Settings },
 ]
@@ -46,14 +48,14 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full w-64 glass-strong border-r border-white/5 flex flex-col transition-transform duration-200 lg:translate-x-0",
+          "fixed top-0 left-0 z-50 h-full w-64 bg-surface border-r border-border flex flex-col transition-transform duration-200 lg:translate-x-0",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex items-center justify-between p-4 border-b border-white/5">
+        <div className="flex items-center justify-between p-4 border-b border-border">
           <Link href="/portal/pos" className="flex items-center gap-2" onClick={onClose}>
             <Logo size={28} />
-            <span className="text-sm font-heading text-on-surface">LatamLink Pay</span>
+            <span className="text-base font-medium text-on-surface">LatamLink Pay</span>
           </Link>
           <button
             onClick={onClose}
@@ -64,7 +66,7 @@ export function Sidebar({
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-0.5">
           {navItems.map((item) => {
             const isActive = pathname === item.href
             return (
@@ -73,35 +75,23 @@ export function Sidebar({
                 href={item.href}
                 onClick={onClose}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-default text-sm font-heading transition-all duration-200",
+                  "flex items-center gap-3 px-3 h-10 lg:h-9 rounded-default text-sm font-heading transition-colors",
                   isActive
-                    ? "bg-electric-purple/10 text-electric-purple"
-                    : "text-on-surface-variant hover:text-on-surface hover:bg-white/5"
+                    ? "bg-surface-container text-on-surface font-medium"
+                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
                 )}
               >
-                <item.icon className="w-4 h-4" />
+                <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 {item.name}
-                {isActive && (
-                  <motion.div
-                    layoutId="sidebar-active"
-                    className="ml-auto w-1.5 h-1.5 rounded-full bg-electric-purple"
-                  />
-                )}
               </Link>
             )
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/5">
-          <div className="glass rounded-lg p-3">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Store className="w-3.5 h-3.5 text-electric-teal" />
-              <p className="text-xs font-heading text-on-surface truncate">{name}</p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              <span className="text-[10px] text-success font-heading">Active</span>
-            </div>
+        <div className="p-4 border-t border-border">
+          <div className="flex items-center gap-2">
+            <Store className="w-4 h-4 shrink-0 text-on-surface-variant" />
+            <p className="text-sm text-on-surface truncate">{name}</p>
           </div>
         </div>
       </aside>

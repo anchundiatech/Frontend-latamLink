@@ -10,13 +10,13 @@ import { AnchorProvider } from "@coral-xyz/anchor"
 import { Connection, PublicKey } from "@solana/web3.js"
 import { useCallback, useMemo } from "react"
 import { getProgram, fetchMerchantAccount } from "@/lib/anchor/client"
-import { usePrivyWallet } from "@/lib/services/usePrivyWallet"
+import { useSolanaWallet } from "@/lib/wallet/solana/useSolanaWallet"
 import { config } from "@/lib/config"
 
 const connection = new Connection(config.rpcEndpoint, "confirmed")
 
 export function useProgram() {
-  const wallet = usePrivyWallet()
+  const wallet = useSolanaWallet()
 
   const provider = useMemo(() => {
     if (!wallet) return null

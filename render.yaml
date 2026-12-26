@@ -142,3 +142,32 @@ services:
       # latamlink-relayer.
       - key: RELAYER_API_KEY
         sync: false
+
+  # Cobros en Stellar (testnet). Las migraciones las corre latamlink-catalog-api.
+  - type: web
+    name: latamlink-stellar
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: pnpm install --frozen-lockfile && pnpm exec prisma generate
+    startCommand: pnpm exec tsx src/stellarServer.ts
+    healthCheckPath: /health
+    envVars:
+      # @stellar/stellar-sdk exige 22.12 o superior.
+      - key: NODE_VERSION
+        value: "22"
+      - key: PORT
+        value: "3003"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: latamlink-db
+          property: connectionString
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: PRIVY_APP_ID
+        sync: false
+      - key: STELLAR_PLATFORM_SECRET
+        sync: false

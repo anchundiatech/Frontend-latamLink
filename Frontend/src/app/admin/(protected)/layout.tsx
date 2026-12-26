@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession } from "@/lib/wallet/useSession"
 import { ShieldCheck, Menu } from "lucide-react"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
 import { Logo } from "@/components/Logo"
@@ -24,12 +24,12 @@ export default function AdminProtectedLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { ready, authenticated, user, logout } = usePrivy()
+  const { ready, authenticated, email: sessionEmail, logout } = useSession()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
 
-  const email = (user?.email?.address ?? user?.google?.email ?? "").toLowerCase()
+  const email = sessionEmail.toLowerCase()
   const isAdmin = ready && authenticated && adminEmails.includes(email)
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export default function AdminProtectedLayout({
         }}
       />
       <div className="flex-1 lg:pl-64 h-full flex flex-col min-w-0">
-        <header className="glass border-b border-white/5 min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
+        <header className="glass border-b border-border min-h-14 flex items-center gap-3 px-4 lg:px-8 py-2 shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"

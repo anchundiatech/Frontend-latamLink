@@ -9,7 +9,7 @@ import { config } from "@/lib/config"
 // login) come from the `@privy-io/react-auth/solana` subpath, which follows
 // the Solana Wallet Standard: transactions are signed as raw bytes.
 
-export interface PrivyWallet {
+export interface SolanaWallet {
   publicKey: PublicKey
   signTransaction<T extends Transaction | VersionedTransaction>(tx: T): Promise<T>
   signAllTransactions<T extends Transaction | VersionedTransaction>(txs: T[]): Promise<T[]>
@@ -52,7 +52,7 @@ function isValidSolanaAddress(address: string): boolean {
   }
 }
 
-export function usePrivyWallet(): PrivyWallet | null {
+export function useSolanaWallet(): SolanaWallet | null {
   const { wallets } = useWallets()
 
   const solanaWallets = wallets as unknown as StandardSolanaWalletLike[]

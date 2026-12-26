@@ -16,21 +16,21 @@ export function PaymentStatus({ status, onRetry }: PaymentStatusProps) {
     <AnimatePresence mode="wait">
       {status === "failed" && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
         >
           <div className="glass-strong rounded-xl p-8 text-center max-w-sm mx-4">
             <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
               className="space-y-4"
             >
-              <XCircle className="w-12 h-12 text-error mx-auto" />
+              <XCircle className="w-8 h-8 text-error mx-auto" />
               <div>
                 <h3 className="text-lg font-heading text-on-surface mb-1">
-                  Payment Failed
+                  Payment failed
                 </h3>
                 <p className="text-sm text-on-surface-variant">
                   The transaction could not be processed. Please try again.
@@ -38,9 +38,9 @@ export function PaymentStatus({ status, onRetry }: PaymentStatusProps) {
               </div>
               <button
                 onClick={onRetry}
-                className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all duration-200 text-sm"
+                className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm"
               >
-                Try Again
+                Try again
               </button>
             </motion.div>
           </div>

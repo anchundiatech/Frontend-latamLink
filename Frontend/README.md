@@ -52,7 +52,7 @@ del repo). Ver `.env.example` para la lista completa comentada.
 |---|---|---|
 | `NEXT_PUBLIC_CLUSTER`, `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_PROGRAM_ID` | Cliente | Red de Solana y RPC. Públicas por definición. |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | Cliente | App de Privy (login + wallet embebida). |
-| `NEXT_PUBLIC_ADMIN_EMAILS` | Cliente | Solo oculta/muestra el panel admin en la UI — **no** es control de acceso real. |
+| `NEXT_PUBLIC_ADMIN_EMAILS` | Cliente | Correos con acceso al panel admin. Oculta la UI y además el servidor la exige contra la sesión de Privy. |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cliente | Waitlist de la landing. |
 | `RELAYER_URL`, `RELAYER_ADMIN_API_KEY` | Servidor | Hablan con `latamlink-relayer`. La API key debe coincidir con `ADMIN_API_KEY` del backend. |
 | `CATALOG_API_URL`, `API_KEY`, `RELAYER_API_KEY` | Servidor | Hablan con `latamlink-catalog-api`. `API_KEY` debe coincidir con la del backend; `RELAYER_API_KEY` solo hace falta si esta app registrara pagos directamente (normalmente no). |
@@ -89,8 +89,10 @@ src/
 │   ├── pos/                   Keypad, QR, estados de pago, layouts adaptive/
 │   ├── onboarding/            Wizard y sus 3 pasos
 │   ├── dashboard/              Cards, gráfico de revenue, treasury summary
-│   ├── settings/, transactions/, split-routing/, admin/, wallet/, landing/, shared/
+│   ├── settings/, transactions/, split-routing/, admin/, landing/, shared/
 ├── lib/
+│   ├── wallet/                 Sesión y wallets: único lugar que usa Privy
+│   ├── stellar/                Servicio de Stellar: cobros, retiros, historial
 │   ├── services/               Hooks de dominio (toda la lógica de pago vive acá)
 │   ├── store/                   Estado global (Zustand)
 │   ├── api/                     Clientes HTTP server-only hacia relayer y catálogo
@@ -101,11 +103,17 @@ src/
 │   └── i18n/                    Provider de idioma (es/en)
 ```
 
+### `lib/wallet/` — sesión y wallets
+
+Único lugar que importa Privy (lo exige ESLint). Las pantallas usan `useSession`
+y `useCuentaDePago`, nunca `usePrivy()`. Detalle en
+[`src/lib/wallet/README.md`](src/lib/wallet/README.md).
+
 ### `lib/services/` — hooks de dominio
 
 | Hook | Para qué |
 |---|---|
-| `useCuentaDePago` | Resuelve la wallet de pago del comerciante desde la sesión de Privy (`useWallets` del subpath `/solana` — ver comentario en el archivo sobre por qué no usar `user.linkedAccounts`). |
+| `useFetchConSesion` | Llama a las rutas `/api` con el token de identidad de Privy. Requiere activar "Return user data in an identity token" en su panel. |
 | `useCreateMerchant` | Alta de comercio: llama a `POST /api/merchants`, que crea on-chain vía el relayer y guarda en Postgres vía el catálogo. |
 | `useUpdateMerchantConfig` | Edita reparto/comisiones de un comercio existente (firma la plataforma, el comerciante nunca firma). |
 | `useSolanaPay` | Genera el QR de cobro (`encodeURL` de `@solana/pay`, transfer request) y observa la referencia hasta que el pago confirma en cadena. |
@@ -113,8 +121,6 @@ src/
 | `useRetiro` | Arma y envía el retiro del comerciante (`/api/payouts/build` + `/api/payouts/submit`). |
 | `useTransactions` | Historial de cobros leído de Postgres (fuente de verdad para importes y comisiones ya repartidos). |
 | `useMerchantSync` | Recupera el comercio guardado al iniciar sesión, por si el `localStorage` del navegador no lo tiene. |
-| `usePrivyWallet` | Firma de transacciones con la wallet embebida (Solana Wallet Standard, vía `@privy-io/react-auth/solana`). |
-| `useWalletsVinculadas` | Lista las cuentas vinculadas a la sesión de Privy (wallet externa, si el comerciante llegara a vincular una). |
 | `priceFeed` | Cotización SOL/USD para mostrar equivalencias en el POS (no afecta el token que realmente se mueve on-chain). |
 
 ### `lib/store/` — estado global (Zustand)
@@ -125,9 +131,8 @@ src/
 - **`useTxStore`** — historial de transacciones cacheado (30s) desde
   Postgres.
 - **`useNotificationStore`** — notificaciones de pagos confirmados.
-- **`useAuthStore`** — **deprecado**, solo reexporta un objeto vacío. La
-  sesión es de Privy directamente (`usePrivy()`), no hace falta un store
-  propio.
+
+La sesión no tiene store: se lee con `useSession` (`lib/wallet`).
 
 No se agregan stores nuevos sin justificar por qué Context/props no alcanza.
 
@@ -155,7 +160,7 @@ el backend relea la transacción real y la registre en Postgres (ver
 
 **Retiro** (`components/settings/RetiroSettings.tsx` + `useRetiro`): arma la
 transacción en el backend, la firma el comerciante con su wallet embebida
-(`usePrivyWallet`), y el backend la envía ya con la comisión de la plataforma
+(`useSolanaWallet`), y el backend la envía ya con la comisión de la plataforma
 descontada en una segunda instrucción.
 
 ## Ocultos a propósito (no eliminados)
@@ -169,7 +174,7 @@ no borrar, solo no mostrarlas hasta que estén listas:
   página (`app/portal/split-routing`) sigue existiendo, solo no hay link en
   el menú. Depende de una página de checkout con wallet-adapter que soporte
   el patrón "transaction request" (ver README raíz).
-- **Login con Google en Privy** (`components/wallet/PrivyProvider.tsx`) —
+- **Login con Google en Privy** (`lib/wallet/PrivyProvider.tsx`) —
   la credencial de OAuth todavía no está configurada en el dashboard de
   Privy.
 
@@ -181,6 +186,20 @@ no borrar, solo no mostrarlas hasta que estén listas:
 formato/validación (`AmountDisplay`, `POSKeypad`, `TokenSelector`,
 `PaymentStatus`, etc.). Si un cambio toca montos, fees, split o el flujo del
 relayer, el PR debe incluir tests nuevos o actualizados — no es opcional.
+
+## Cobrar en Stellar (testnet)
+
+Con `NEXT_PUBLIC_PAYMENT_NETWORK=stellar`, las mismas pantallas cobran en USDC
+sobre Stellar. Hace falta el servicio de `backend/` (`pnpm run dev:stellar`) con
+el mismo App ID de Privy, y `NEXT_PUBLIC_STELLAR_API_URL` apuntando a él.
+
+- `src/lib/config.ts` elige la red una sola vez (`esStellar`).
+- `src/lib/stellar/` implementa los mismos hooks que la versión de Solana; las
+  pantallas no saben sobre qué red cobran.
+- El navegador nunca informa un pago: pregunta y el servicio lee la red.
+- Con reparto automático (Split Routing), el QR abre `/pay/:id`: el cliente paga
+  con Freighter o Albedo y el dinero llega a todas las cuentas en una sola
+  transacción.
 
 ## Paleta y diseño
 

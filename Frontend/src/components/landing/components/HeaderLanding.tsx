@@ -2,6 +2,7 @@
 
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { esStellar } from "@/lib/config"
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import Image from "next/image";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export default function HeaderLanding() {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-100 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between bg-background/80 backdrop-blur-md border-b border-border">
+    <header className="fixed top-0 left-0 right-0 z-100 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between bg-background border-b border-border">
       {/* LOGO */}
 
       <div className="flex items-center gap-3 shrink-0 min-w-0">
@@ -64,15 +65,14 @@ export default function HeaderLanding() {
             className="size-8 sm:size-10 object-contain"
           />
 
-          <h1 className="font-heading text-xl sm:text-2xl font-semibold tracking-tight text-text-primary leading-none">
-            LatamLink <span className="text-primary">Pay</span>
-          </h1>
+          <span className="text-lg font-medium leading-none">
+            LatamLink Pay
+          </span>
         </Link>
 
-        <div className="hidden sm:inline-flex items-center gap-2 bg-white dark:bg-surface border border-border rounded-full px-3 py-1.5 text-xs text-text-secondary">
-          <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          {t.hero.live}
-        </div>
+        <span className="hidden sm:inline text-sm text-text-secondary">
+          {esStellar ? t.hero.liveStellar : t.hero.live}
+        </span>
       </div>
 
       {/* NAV — desktop */}
@@ -82,7 +82,7 @@ export default function HeaderLanding() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className="text-[14px] text-text-secondary font-normal transition-colors duration-200 hover:text-text-primary"
+                className="text-sm text-text-secondary font-normal transition-colors duration-200 hover:text-text-primary"
               >
                 {t.nav[link.labelKey]}
               </a>
@@ -93,9 +93,9 @@ export default function HeaderLanding() {
           <li>
             <button
               onClick={toggleLanguage}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-surface hover:bg-surface-bright transition-all duration-200 cursor-pointer"
+              className="flex items-center gap-2 px-3 py-2 rounded-default hover:bg-surface-dim transition-colors cursor-pointer"
             >
-              <Languages size={16} />
+              <Languages size={16} strokeWidth={1.5} />
               <span className="text-sm font-medium uppercase">{locale}</span>
             </button>
           </li>
@@ -104,9 +104,10 @@ export default function HeaderLanding() {
           <li>
             <button
               onClick={handleToggleTheme}
-              className="p-2 rounded-lg hover:bg-surface transition-colors cursor-pointer"
+              className="p-2 rounded-default hover:bg-surface-dim transition-colors cursor-pointer"
+              aria-label="Toggle theme"
             >
-              {mounted && (isDark ? <Sun size={18} /> : <Moon size={18} />)}
+              {mounted && (isDark ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />)}
             </button>
           </li>
 
@@ -114,7 +115,7 @@ export default function HeaderLanding() {
           <li>
             <a
               href="#contacto"
-              className="bg-primary text-white px-5 py-2 rounded-lg text-[14px] font-medium transition-all duration-200 hover:opacity-90 hover:scale-[1.02] inline-block"
+              className="bg-primary text-white px-4 py-2 rounded-default text-sm font-medium transition-colors hover:bg-primary/90 inline-block"
             >
               {t.nav.Getstarted}
             </a>
@@ -126,22 +127,22 @@ export default function HeaderLanding() {
       <div className="flex items-center gap-1 lg:hidden">
         <button
           onClick={toggleLanguage}
-          className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-border bg-surface hover:bg-surface-bright transition-all duration-200 cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-2 rounded-default hover:bg-surface-dim transition-colors cursor-pointer"
           aria-label="Toggle language"
         >
-          <Languages size={16} />
+          <Languages size={16} strokeWidth={1.5} />
           <span className="text-xs font-medium uppercase">{locale}</span>
         </button>
         <button
           onClick={handleToggleTheme}
-          className="p-2 rounded-lg hover:bg-surface transition-colors cursor-pointer"
+          className="p-2 rounded-default hover:bg-surface-dim transition-colors cursor-pointer"
           aria-label="Toggle theme"
         >
-          {mounted && (isDark ? <Sun size={18} /> : <Moon size={18} />)}
+          {mounted && (isDark ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />)}
         </button>
         <button
           onClick={() => setIsMenuOpen((open) => !open)}
-          className="p-2 rounded-lg hover:bg-surface transition-colors cursor-pointer"
+          className="p-2 rounded-default hover:bg-surface-dim transition-colors cursor-pointer"
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={isMenuOpen}
         >
@@ -167,7 +168,7 @@ export default function HeaderLanding() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2 }}
-              className="absolute top-16 left-0 right-0 bg-background border-b border-border shadow-xl lg:hidden"
+              className="absolute top-16 left-0 right-0 bg-background border-b border-border lg:hidden"
             >
               <ul className="flex flex-col list-none px-4 py-4 gap-1">
                 {navLinks.map((link) => (
@@ -175,7 +176,7 @@ export default function HeaderLanding() {
                     <a
                       href={link.href}
                       onClick={closeMenu}
-                      className="block px-3 py-3 rounded-lg text-[15px] text-text-secondary font-normal transition-colors duration-200 hover:text-text-primary hover:bg-surface"
+                      className="block px-3 py-3 rounded-default text-[15px] text-text-secondary font-normal transition-colors duration-200 hover:text-text-primary hover:bg-surface-dim"
                     >
                       {t.nav[link.labelKey]}
                     </a>
@@ -185,7 +186,7 @@ export default function HeaderLanding() {
                   <a
                     href="#contacto"
                     onClick={closeMenu}
-                    className="block text-center bg-primary text-white px-5 py-3 rounded-lg text-[14px] font-medium transition-all duration-200 hover:opacity-90"
+                    className="block text-center bg-primary text-white px-5 py-3 rounded-default text-sm font-medium transition-colors hover:bg-primary/90"
                   >
                     {t.nav.Getstarted}
                   </a>

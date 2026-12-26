@@ -48,35 +48,35 @@ export function RevenueChart() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
-      className="glass rounded-lg p-4 sm:p-6"
+      className="glass rounded-xl p-4 sm:p-6 h-full"
     >
       <h3 className="text-sm font-heading font-medium text-on-surface mb-4">
-        Revenue (Last 7 Days)
+        Revenue, last 7 days
       </h3>
 
       {loading && transactions.length === 0 ? (
-        <div className="h-64 rounded-lg bg-white/[0.02] animate-pulse" />
+        <div className="h-80 rounded-lg bg-surface-container-low animate-pulse" />
       ) : !hasRevenue ? (
-        <div className="h-64 flex flex-col items-center justify-center gap-3 text-center">
+        <div className="h-80 flex flex-col items-center justify-center gap-3 text-center">
           <TrendingUp className="w-6 h-6 text-on-surface-variant" />
           <p className="text-xs text-on-surface-variant max-w-[240px]">
             No sales in the last 7 days yet. Your revenue will appear here after your first payment.
           </p>
         </div>
       ) : (
-        <div className="h-64">
+        <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}>
               <defs>
                 <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#9945ff" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#9945ff" stopOpacity={0} />
+                  <stop offset="5%" stopColor="var(--primary-ink)" stopOpacity={0.14} />
+                  <stop offset="95%" stopColor="var(--primary-ink)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+              <CartesianGrid vertical={false} stroke="var(--color-border)" />
               <XAxis
                 dataKey="name"
                 stroke="var(--color-border)"
@@ -94,9 +94,8 @@ export function RevenueChart() {
               <Tooltip
                 contentStyle={{
                   background: "var(--color-surface-bright)",
-                  backdropFilter: "blur(12px)",
                   border: "1px solid var(--color-border)",
-                  borderRadius: "0.25rem",
+                  borderRadius: "8px",
                   color: "var(--color-text-primary)",
                   fontSize: "0.75rem",
                 }}
@@ -105,11 +104,11 @@ export function RevenueChart() {
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="#9945ff"
+                stroke="var(--primary-ink)"
                 strokeWidth={2}
                 fill="url(#revenueGradient)"
                 dot={false}
-                activeDot={{ r: 4, fill: "#9945ff", stroke: "var(--color-surface-bright)", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: "var(--primary-ink)", stroke: "var(--color-surface-bright)", strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>

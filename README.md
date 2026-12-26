@@ -1,150 +1,180 @@
 <div align="center">
-
-<img src="Frontend/public/Logo.webp" alt="LatamLink Pay" width="120" height="120" />
-
-<img src="https://img.shields.io/badge/LATAMLINK-PAY-00D2BD?style=for-the-badge&labelColor=8B34FA" alt="LatamLink Pay"/>
+<img src="Frontend/public/Logo.webp" alt="LatamLink Pay" width="110" />
 
 # LatamLink Pay
 
-**Tu dinero, a la velocidad de Solana**
+**Any phone becomes a payment terminal. Merchants get paid in USDC on Stellar, and never touch crypto.**
 
-**Frontend**
-
-![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React_19-000000?style=flat-square&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Zustand](https://img.shields.io/badge/Zustand-433E38?style=flat-square)
-![Radix UI](https://img.shields.io/badge/Radix_UI-161618?style=flat-square)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
-
-**Blockchain**
-
-![Solana](https://img.shields.io/badge/Solana-Devnet-9945FF?style=flat-square&logo=solana&logoColor=white)
-![Anchor](https://img.shields.io/badge/Anchor-Rust-121D33?style=flat-square&logo=rust&logoColor=white)
-![Privy](https://img.shields.io/badge/Privy-Embedded_Wallets-1E1B4B?style=flat-square)
-
-**Backend**
-
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat-square)
-
-**Infraestructura y herramientas**
-
-![pnpm](https://img.shields.io/badge/pnpm-F69220?style=flat-square&logo=pnpm&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=flat-square&logo=eslint&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
-![Render](https://img.shields.io/badge/Render-46E3B7?style=flat-square)
-
+[How it works](#how-it-works) · [Try it](#try-it) · [Architecture](#architecture) · [What is new](#what-we-built-for-this-hackathon) · [Español](#en-español)
 </div>
 
 ---
 
-Plataforma de pagos para comercios sobre **Solana**: alta de comercio sin
-frase semilla (Privy), cobro por QR (Solana Pay) en USDC, y retiro con
-comisión de la plataforma descontada en ese momento.
+Small shops in Latin America pay for card terminals, lose a cut of every sale
+and wait days for their money. LatamLink Pay replaces the terminal with a QR
+code: the customer scans it, pays in USDC, and the merchant sees the money
+arrive in seconds.
 
-## Estructura del repositorio
+The merchant signs in with an email. There is no seed phrase, no XLM
+to buy and no wallet to install.
 
-Monorepo con tres superficies independientes:
+> Runs on **Stellar testnet**. No real money is involved.
 
-```
-latamlink-pay/
-├── Frontend/     Next.js 16 + React 19 + TypeScript — dashboard, POS, onboarding
-├── backend/      Dos servicios Express (relayer gasless + API de catálogo/Prisma)
-├── docs/         Notas técnicas internas (auditorías, mapas, informes de avance)
-└── render.yaml   Blueprint de despliegue del backend en Render
-```
+## How it works
 
-`Frontend/` es miembro del workspace de pnpm de la raíz (`pnpm-workspace.yaml`).
-`backend/` es deliberadamente independiente: tiene su propio `pnpm-lock.yaml`
-y no se instala desde la raíz — ver [`backend/README.md`](backend/README.md).
+1. **Sign up.** The merchant's Stellar account is created behind the scenes.
+   The platform sponsors its reserves, so it starts at 0 XLM.
+2. **Charge.** The merchant types an amount and shows a QR. The customer opens it
+   with the phone camera, signs in with an email and pays. No wallet, no XLM, no
+   memo to copy. On testnet we also give them 5 test USDC the first time.
+3. **Split.** If the merchant set up *Split Routing*, one payment reaches
+   several accounts at once: the shop, a supplier, savings. All of them get paid
+   or none does, with no smart contract.
+4. **Withdraw.** The merchant sends USDC anywhere. They sign, the platform pays
+   the network fee.
 
-### Los tres servicios en producción
+### See it on the network
 
-| Servicio | Dónde corre | Qué hace |
+This sale of 2.50 USDC was charged from the POS and paid with the Albedo wallet:
+[one transaction, four payments](https://stellar.expert/explorer/testnet/tx/c0e138b30167e4710823c951ab96e0d1181851d89279be96c3d2ceaf4aa8ed84).
+
+| Goes to | Share | Receives |
 |---|---|---|
-| **Frontend** | Vercel | Next.js App Router. Sirve la UI y actúa de proxy servidor→servidor hacia los dos backends (el navegador nunca les habla directo). |
-| **`latamlink-relayer`** | Render | `backend/src/server.ts`. Paga el gas por el comercio, arma y valida transacciones, firma altas de comercio y retiros. |
-| **`latamlink-catalog-api`** | Render | `backend/src/catalogServer.ts`. CRUD de comercios/destinos/terminales/pagos sobre Postgres vía Prisma. |
+| Shop | 60% | 1.500 USDC |
+| Supplier | 30% | 0.744 USDC |
+| Savings | 10% | 0.248 USDC |
+| LatamLink fee | | 0.008 USDC |
 
-Ambos servicios de Render comparten una sola base Postgres (`latamlink-db` en
-`render.yaml`) pero escriben en tablas distintas.
+The fee is 0.8%. Money sent to third parties pays it at the time of the sale;
+the shop's own share pays it on withdrawal. No dollar is charged twice.
 
-## Cadena de dependencia (nunca saltarla)
+## Try it
 
-```
-UI → Hook de dominio / Controller → Service → Backend → Validación (Zod)
-   → Relayer/RPC → Smart Contract → Persistencia (Postgres)
-```
+You need Node 22.12+, pnpm 9 and Docker.
 
-El frontend nunca llama directo al relayer con credenciales de operador —
-siempre pasa por una route handler de Next.js (`Frontend/src/app/api/**`) que
-guarda esa credencial del lado servidor. Igual el catálogo: solo se habla
-desde rutas de servidor, nunca desde un componente cliente.
+### 1. Check the whole flow on testnet
 
-## Cómo funciona un cobro hoy
-
-El QR que genera el POS es un **Solana Pay "transfer request"**
-(`solana:<wallet>?amount=...`, armado con el SDK `@solana/pay`): la wallet del
-cliente paga directo a la wallet del comercio, sin pasar por el contrato. Se
-eligió así porque las wallets móviles (Phantom, Solflare) no reconocen de
-forma confiable el patrón "transaction request" al escanear con la cámara.
-Consecuencia: hoy no hay reparto automático entre varios destinos (eso quedó
-"próximamente" en la UI) y el cliente paga su propia red. La **comisión de la
-plataforma** no se pierde: se cobra en el momento del **retiro**
-(`backend/src/payouts/service.ts`), con una segunda transferencia SPL en la
-misma transacción de payout hacia la ATA de la plataforma.
-
-El contrato Anchor (`latamlink_pay`) sigue existiendo y se usa para el alta de comercio
-(`initialize_merchant`) y la config on-chain — el camino `pay()` con reparto
-multi-destino queda disponible para cuando haya una página de checkout con
-wallet-adapter que sí soporte el patrón "transaction request".
-
-## Levantar todo en local
+No accounts or API keys needed. It creates merchants, charges, splits and
+withdraws with real testnet transactions, and checks that tampered payments are
+rejected.
 
 ```bash
-# 1. Backend (dos procesos, ver backend/README.md para detalle completo)
-cd backend
-pnpm install
-cp .env.example .env            # completar con tu Postgres local, etc.
-pnpm exec prisma generate
-pnpm run setup:devnet           # keypairs + SOL + mint de prueba + comercio demo
-pnpm run dev                    # relayer en :3001 (o el puerto que pongas en .env)
-# en otra terminal:
-pnpm exec tsx src/catalogServer.ts   # API de catálogo en :3002
+docker run -d --name latamlink-db -p 5432:5432 \
+  -e POSTGRES_PASSWORD=test -e POSTGRES_DB=latamlink postgres:16-alpine
 
-# 2. Frontend
-cd ../Frontend
-pnpm install --frozen-lockfile
-cp .env.example .env            # completar RELAYER_URL/CATALOG_API_URL, Privy, etc.
-pnpm run dev                    # http://localhost:3000
+cd backend
+pnpm install --frozen-lockfile --ignore-workspace
+cp .env.example .env
+# In .env: DATABASE_URL=postgresql://postgres:test@localhost:5432/latamlink
+pnpm exec prisma generate
+pnpm exec prisma migrate deploy
+pnpm run setup:stellar     # creates and funds the platform account
+pnpm run e2e:stellar       # ends with "TODO OK"
 ```
 
-Antes de dar por terminada una tarea, ejecuta `lint` + `typecheck`/`build` +
-`test` en cada superficie que hayas modificado.
+### 2. Run the app
 
-## Repositorios relacionados
+Sign-in uses [Privy](https://dashboard.privy.io). Create a free app there,
+enable email login, and copy its App ID.
 
-El programa Anchor (`latamlink_pay`, Program ID `GSeGuv2K3meepgSHCehP5jGkRnjRZk96a9vsPSSJ7TjC`
-en devnet) vive en un repositorio aparte, no en este monorepo:
+```bash
+# In backend/.env: PRIVY_APP_ID=<your App ID>
+pnpm run dev:stellar       # http://localhost:3003
+```
 
-- **Smart Contract:** [github.com/XxHugheadxX/LATAMLINKPAY](https://github.com/XxHugheadxX/LATAMLINKPAY)
+In another terminal, from the root of the repository:
 
-## Documentación por superficie
+```bash
+pnpm install --frozen-lockfile
+cd Frontend
+cp .env.example .env
+# In .env: NEXT_PUBLIC_PRIVY_APP_ID=<your App ID>
+#          NEXT_PUBLIC_PAYMENT_NETWORK=stellar
+pnpm run dev               # http://localhost:3000
+```
 
-- [`Frontend/README.md`](Frontend/README.md) — estructura de la app, hooks de
-  dominio, stores, flujos de pago/onboarding, variables de entorno.
-- [`backend/README.md`](backend/README.md) — flujo gasless, endpoints,
-  modelo de comisiones, comandos.
+To pay as a customer you need a testnet wallet with USDC. Get some from the
+[Circle faucet](https://faucet.circle.com) (choose Stellar testnet).
 
----
+### Tests
 
-<div align="center">
-<sub>LatamLink Pay · Payments / Fintech / Solana / Web3</sub>
-</div>
+```bash
+(cd backend && pnpm test)
+(cd Frontend && pnpm test)
+```
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant M as Merchant (POS)
+    participant S as LatamLink service
+    participant C as Customer wallet
+    participant N as Stellar
+    M->>S: Charge 2.50 USDC
+    S-->>M: QR
+    C->>S: Open the QR
+    S-->>C: One transaction, one payment per account
+    C->>S: Signed transaction
+    S->>S: Rebuild it and compare hashes
+    S->>N: Submit
+    N-->>S: Confirmed
+    S-->>M: Paid, with the split
+```
+
+The QR is a web link, so the phone camera can open it. A charge without a split
+works the same way, with a single payment. The API also returns a
+[SEP-7](https://stellar.org/protocol/sep-7) link for those charges: a payment made
+that way is found on the network by its memo.
+
+| What we use | Why |
+|---|---|
+| Sponsored reserves | Merchants start without buying XLM |
+| Fee-bump transactions | The platform pays the network fee on withdrawals |
+| Multi-operation transactions | Atomic split without a contract |
+| Memos and Horizon | Match each payment to its sale |
+| Freighter, Albedo | Customers who already have a wallet can use it |
+| Privy | Merchants and customers sign in with email; Privy holds the key |
+
+**Safety rules**
+
+- The browser never reports a payment. The service reads it from the network.
+- The server builds every transaction. A changed amount or destination is rejected.
+- Two customers paying the same charge at once: only one goes through.
+
+| Folder | Contents |
+|---|---|
+| [`Frontend/`](Frontend/README.md) | Next.js app: POS, dashboard, onboarding, customer checkout |
+| [`backend/`](backend/README.md) | Services. The Stellar one is `src/stellar/` |
+| [`docs/SOLANA.md`](docs/SOLANA.md) | The earlier Solana version |
+
+## What we built for this hackathon
+
+**Before December 14, 2026**, LatamLink Pay existed on Solana devnet: the
+interface, the onboarding, the POS, the catalog API and a relayer. The last
+commit from that stage is `6a3343e` (September 2, 2026).
+
+**During the hackathon** we built everything related to Stellar:
+
+- The Stellar service: accounts, charges, history, withdrawals (`backend/src/stellar/`).
+- The app running on Stellar: onboarding, POS, dashboard and withdrawals (`Frontend/src/lib/stellar/`).
+- Split Routing on Stellar and the customer payment page (`Frontend/src/app/pay/`).
+- Session checks on the app's API routes.
+
+### Current limits
+
+- Testnet only.
+- Paying with an email has been tested with a live Privy account. The merchant screens
+  have been tested end to end with a simulated Privy session.
+- Payments with Freighter are built but have only been tested with Albedo.
+- A customer who pays with their own wallet also pays the network fee. With an email, the
+  platform pays it.
+- Customers who pay with an email use test USDC. Loading real money is not built yet.
+
+## En español
+
+LatamLink Pay convierte cualquier teléfono en un terminal de cobro. El comercio
+entra con su correo, cobra en USDC con un QR y puede repartir cada venta entre
+varias cuentas en una sola transacción. La documentación técnica en español está
+en [`Frontend/README.md`](Frontend/README.md), [`backend/README.md`](backend/README.md)
+y [`docs/SOLANA.md`](docs/SOLANA.md).

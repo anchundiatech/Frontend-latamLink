@@ -11,7 +11,7 @@ import { PaymentQRCode } from "@/components/pos/payment/PaymentQRCode"
 import { TerminalHeader } from "@/components/pos/terminal/TerminalHeader"
 import { TerminalStatus } from "@/components/pos/terminal/TerminalStatus"
 import { useOnlineStatus } from "@/lib/hooks/useOnlineStatus"
-import { config } from "@/lib/config"
+import { config, esStellar } from "@/lib/config"
 import type { POSController } from "@/lib/services/usePOSController"
 
 interface POSDesktopLayoutProps {
@@ -49,7 +49,7 @@ export function POSDesktopLayout({ controller, onBack, onEnterKiosk }: POSDeskto
         {c.noWallet && (
           <div className="mb-6 p-3 glass rounded-lg border border-warning/20 text-center">
             <p className="text-xs text-warning font-heading">
-              Estamos preparando tu cuenta de pago. Esperá unos segundos.
+              We&apos;re preparing your payment account. Please wait a few seconds.
             </p>
           </div>
         )}
@@ -71,12 +71,13 @@ export function POSDesktopLayout({ controller, onBack, onEnterKiosk }: POSDeskto
           </div>
 
           <div className="flex flex-col items-center justify-center">
-            {c.step === "qr" && c.solanaPayUrl ? (
+            {c.step === "qr" && c.paymentUrl ? (
               <PaymentQRCode
                 amount={c.amount}
                 token={c.token}
                 cryptoAmount={c.cryptoAmount}
-                solanaPayUrl={c.solanaPayUrl}
+                missingAmount={c.missingAmount}
+                paymentUrl={c.paymentUrl}
                 recipientAddress={c.recipientAddress}
               />
             ) : (
@@ -187,7 +188,7 @@ export function POSDesktopLayout({ controller, onBack, onEnterKiosk }: POSDeskto
                     <Globe className="w-3 h-3" />
                     Network
                   </dt>
-                  <dd className="text-on-surface font-heading capitalize">{config.cluster}</dd>
+                  <dd className="text-on-surface font-heading capitalize">{esStellar ? "Stellar testnet" : config.cluster}</dd>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
                   <dt className="flex items-center gap-1.5 text-on-surface-variant">

@@ -1,16 +1,17 @@
 "use client"
 
-import { usePrivy } from "@privy-io/react-auth"
+import { useSession, useSessionLogin } from "@/lib/wallet/useSession"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { shortenAddress } from "@/lib/utils"
-import { useWalletsVinculadas } from "@/lib/services/useWalletsVinculadas"
+import { useWalletsVinculadas } from "@/lib/wallet/useWalletsVinculadas"
 import { CheckCircle, Plus, Wallet } from "lucide-react"
 
 // Oculto por ahora para el demo: la función sigue acá, solo no se muestra.
 const MOSTRAR_VINCULAR_WALLET = false
 
 export function WalletSettings() {
-  const { authenticated, user, login, logout } = usePrivy()
+  const { authenticated, email, logout } = useSession()
+  const { login } = useSessionLogin()
   const { walletAddress } = useMerchantStore()
   const { wallets, vincular } = useWalletsVinculadas()
 
@@ -36,7 +37,7 @@ export function WalletSettings() {
             <div className="text-left min-w-0 flex-1">
               <p className="text-xs text-on-surface-variant">Connected via LatamLink</p>
               <p className="text-sm font-mono text-on-surface truncate">
-                {user?.email?.address ?? user?.google?.email ?? "Authenticated"}
+                {email || "Authenticated"}
               </p>
             </div>
             <button
@@ -58,24 +59,24 @@ export function WalletSettings() {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-on-surface-variant/60 text-center py-2">
-              Estamos preparando tu cuenta de pago.
+            <p className="text-xs text-on-surface-variant text-center py-2">
+              We&apos;re preparing your payment account.
             </p>
           )}
 
           {MOSTRAR_VINCULAR_WALLET && (
             <div className="pt-1 space-y-2">
               <p className="text-xs text-on-surface-variant">
-                Si ya usás una billetera propia, podés sumarla para cobrar directo
-                ahí. Es opcional: tu cuenta ya funciona sin esto, y nunca vas a
-                tener que firmar nada.
+                If you already use your own wallet, you can add it to get paid
+                directly there. It&apos;s optional: your account already works without
+                it, and you&apos;ll never have to sign anything.
               </p>
 
               {propias.map((w) => (
                 <div key={w.address} className="flex items-center gap-3 p-3 glass rounded-lg">
                   <Wallet className="w-5 h-5 text-electric-teal shrink-0" />
                   <div className="text-left min-w-0 flex-1">
-                    <p className="text-xs text-on-surface-variant">Billetera propia ({w.cliente})</p>
+                    <p className="text-xs text-on-surface-variant">Own wallet ({w.cliente})</p>
                     <p className="text-sm font-mono text-on-surface truncate">
                       {shortenAddress(w.address, 6)}
                     </p>
@@ -85,10 +86,10 @@ export function WalletSettings() {
 
               <button
                 onClick={vincular}
-                className="w-full flex items-center justify-center gap-2 glass hover:bg-white/5 text-on-surface font-heading px-4 py-2.5 rounded-default transition-all text-xs"
+                className="w-full flex items-center justify-center gap-2 glass hover:bg-surface-container text-on-surface font-heading px-4 py-2.5 rounded-default transition-colors text-xs"
               >
                 <Plus className="w-4 h-4" />
-                Vincular mi billetera
+                Link my wallet
               </button>
             </div>
           )}
@@ -96,8 +97,8 @@ export function WalletSettings() {
       ) : (
         <div className="flex justify-center">
           <button
-            onClick={() => login()}
-            className="bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium px-6 py-2.5 rounded-default transition-all text-sm"
+            onClick={login}
+            className="bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium px-6 py-2.5 rounded-default transition-colors text-sm"
           >
             Sign in
           </button>

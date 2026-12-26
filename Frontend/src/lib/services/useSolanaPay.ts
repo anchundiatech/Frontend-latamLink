@@ -5,24 +5,29 @@ import { PublicKey, Connection } from "@solana/web3.js"
 import { encodeURL } from "@solana/pay"
 import type { Address } from "@solana/kit"
 import { generateReferenceKey, watchForPayment } from "./solanaPay"
+import { fetchConSesion } from "@/lib/api/fetchConSesion"
 import { fetchBackendConfig } from "./useBackendConfig"
 import { convertUsdToToken, getSolUsdPrice, roundDownToLamports } from "./priceFeed"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useTxStore } from "@/lib/store/useTxStore"
 import { config } from "@/lib/config"
-import type { PaymentStatus } from "@/lib/payments/paymentStatus"
+import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
+import type { Cobro } from "@/lib/payments/cobro"
+import { PAYMENT_WATCH_TIMEOUT_MS, type PaymentStatus } from "@/lib/payments/paymentStatus"
 
 const connection = new Connection(config.rpcEndpoint, "confirmed")
 
-export function useSolanaPay() {
-  const { name, merchantPda, walletAddress } = useMerchantStore()
+export function useSolanaPay(): Cobro {
+  const { name, merchantPda } = useMerchantStore()
+  const cuentaDePago = useCuentaDePago()
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("idle")
-  const [solanaPayUrl, setSolanaPayUrl] = useState<string | null>(null)
-  const [referenceKey, setReferenceKey] = useState<string | null>(null)
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
   const [cryptoAmount, setCryptoAmount] = useState<number | null>(null)
   const watcherRef = useRef<{ stop: () => void } | null>(null)
   const currentAmountRef = useRef(0)
   const currentMintRef = useRef<string | null>(null)
+  // Dueño con el que se armó el QR: el registro del cobro tiene que coincidir.
+  const currentRecipientRef = useRef<string | null>(null)
 
   const stopWatching = useCallback(() => {
     watcherRef.current?.stop()
@@ -43,11 +48,10 @@ export function useSolanaPay() {
       // El cobro se arma contra el comercio on-chain: sin él no hay reparto
       // posible, así que no se genera un QR que cobraría de más y repartiría
       // de menos.
-      if (!merchantPda || !walletAddress) {
+      if (!merchantPda || !cuentaDePago) {
         return {
-          referenceKey: null as unknown as PublicKey,
-          solanaPayUrl: null,
-          cryptoAmount: null,
+          reference: null,
+          paymentUrl: null,
           error: "merchant_not_created" as const,
         }
       }
@@ -57,18 +61,16 @@ export function useSolanaPay() {
         backendConfig = await fetchBackendConfig()
       } catch {
         return {
-          referenceKey: null as unknown as PublicKey,
-          solanaPayUrl: null,
-          cryptoAmount: null,
+          reference: null,
+          paymentUrl: null,
           error: "config_unavailable" as const,
         }
       }
 
       if (token === "usdc" && !backendConfig.paymentTokenMint) {
         return {
-          referenceKey: null as unknown as PublicKey,
-          solanaPayUrl: null,
-          cryptoAmount: null,
+          reference: null,
+          paymentUrl: null,
           error: "config_unavailable" as const,
         }
       }
@@ -100,34 +102,34 @@ export function useSolanaPay() {
       // wallet-adapter que sí soporte ese flujo.
       currentMintRef.current = token === "usdc" ? backendConfig.paymentTokenMint : config.solMint
 
+      currentRecipientRef.current = cuentaDePago
+
       const url = encodeURL({
-        recipient: walletAddress as Address,
+        recipient: cuentaDePago as Address,
         amount: cryptoEquivalent,
         splToken: token === "usdc" ? (backendConfig.paymentTokenMint as Address) : undefined,
         reference: ref.publicKey.toBase58() as Address,
         label: name || "LatamLink Pay",
-        message: concept ? `${name || "LatamLink Pay"} — ${concept}` : `${name || "LatamLink Pay"} — cobro`,
+        message: concept ? `${name || "LatamLink Pay"} — ${concept}` : `${name || "LatamLink Pay"} — payment`,
       }).toString()
 
-      setSolanaPayUrl(url)
-      setReferenceKey(ref.publicKey.toBase58())
+      setPaymentUrl(url)
       setCryptoAmount(cryptoEquivalent)
       return {
-        referenceKey: ref.publicKey,
-        solanaPayUrl: url,
-        cryptoAmount: cryptoEquivalent,
+        reference: ref.publicKey.toBase58(),
+        paymentUrl: url,
         error: null,
       }
     },
-    [merchantPda, walletAddress, name, stopWatching]
+    [merchantPda, cuentaDePago, name, stopWatching]
   )
 
   const startWatching = useCallback(
-    (reference: PublicKey) => {
+    (reference: string) => {
       stopWatching()
       setPaymentStatus("pending")
 
-      watcherRef.current = watchForPayment(connection, reference, (status) => {
+      watcherRef.current = watchForPayment(connection, new PublicKey(reference), (status) => {
         if (status === "confirmed") {
           // Only flag the confirmation here — the POS page owns the success
           // modal and calls reset() when the merchant dismisses it. Resetting
@@ -140,41 +142,43 @@ export function useSolanaPay() {
           // relayer), nadie más avisa que pasó: se lo contamos al backend para
           // que quede en el historial. No bloquea la UI si falla — el pago ya
           // se confirmó on-chain, esto es solo para que aparezca en la lista.
-          const { merchantPda: pda, walletAddress: owner } = useMerchantStore.getState()
+          const { merchantPda: pda } = useMerchantStore.getState()
+          const owner = currentRecipientRef.current
           const mint = currentMintRef.current
           if (pda && owner && mint) {
-            fetch("/api/payments/confirm", {
+            fetchConSesion("/api/payments/confirm", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                reference: reference.toBase58(),
+                reference,
                 merchantPda: pda,
                 ownerPubkey: owner,
                 mint,
               }),
-            }).catch((err) => console.error("No se pudo registrar el cobro en el historial:", err))
+            }).catch((err) => console.error("Could not save the charge to the history:", err))
           }
         }
         setPaymentStatus(status)
       })
     },
-    [connection, stopWatching]
+    [stopWatching]
   )
 
   const reset = useCallback(() => {
     stopWatching()
     setPaymentStatus("idle")
-    setSolanaPayUrl(null)
-    setReferenceKey(null)
+    setPaymentUrl(null)
     setCryptoAmount(null)
   }, [stopWatching])
 
   return {
-    solanaPayUrl,
-    referenceKey,
+    paymentUrl,
     paymentStatus,
     cryptoAmount,
-    setPaymentStatus,
+    missingAmount: null,
+    explorerUrl: null,
+    split: null,
+    watchTimeoutMs: PAYMENT_WATCH_TIMEOUT_MS,
     generateUrl,
     startWatching,
     reset,

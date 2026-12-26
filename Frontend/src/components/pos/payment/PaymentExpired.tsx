@@ -17,21 +17,21 @@ export function PaymentExpired({ status, onRetry }: PaymentExpiredProps) {
     <AnimatePresence mode="wait">
       {status === "expired" && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
         >
           <div className="glass-strong rounded-xl p-8 text-center max-w-sm mx-4">
             <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
               className="space-y-4"
             >
-              <Clock className="w-12 h-12 text-warning mx-auto" />
+              <Clock className="w-8 h-8 text-warning mx-auto" />
               <div>
                 <h3 className="text-lg font-heading text-on-surface mb-1">
-                  QR Code Expired
+                  QR code expired
                 </h3>
                 <p className="text-sm text-on-surface-variant">
                   The customer didn&apos;t complete the payment in time. Generate a new QR to try again.
@@ -39,9 +39,9 @@ export function PaymentExpired({ status, onRetry }: PaymentExpiredProps) {
               </div>
               <button
                 onClick={onRetry}
-                className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all duration-200 text-sm"
+                className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm"
               >
-                Generate New QR
+                Generate new QR
               </button>
             </motion.div>
           </div>
