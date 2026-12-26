@@ -6,7 +6,7 @@ import type {
 } from "../../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import { formatAmount, splitFee } from "./amounts.js";
-import { buildPayUri, matchPayment, newMemo } from "./charges.js";
+import { buildPayUri, newMemo } from "./charges.js";
 import {
   DAILY_ACTIVATIONS_CAP,
   DAILY_PAYOUTS_PER_MERCHANT,
@@ -14,14 +14,13 @@ import {
   PLATFORM_FEE_BPS,
   platformKeypair,
 } from "./config.js";
-import { exigirDestinosListos, guardarEnvios, leerEnvios, resolverPagoEnviado } from "./checkout.js";
+import { exigirDestinosListos, guardarEnvios, leerEnvios, refreshCharge } from "./checkout.js";
 import { StellarError, mensajeDeRechazo } from "./errors.js";
 import {
   type SubmitResult,
   findTransaction,
   getAccount,
   latestCursor,
-  paymentsSince,
   submit,
 } from "./network.js";
 import { type Destino, repartir } from "./splits.js";
@@ -81,8 +80,8 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
     concept: cobro.concept,
     memo: cobro.memo,
     address: cobro.address,
-    // El QR estándar admite un solo destino: con reparto se paga en la página
-    // de cobro (/checkout/:id).
+    // SEP-7 link for integrations that talk to a wallet directly. Our QR opens
+    // the payment page (/checkout/:id) instead. SEP-7 allows one destination.
     uri: cobro.splits
       ? null
       : buildPayUri({
@@ -406,45 +405,10 @@ export async function getCharge(userId: string, id: string) {
   });
   if (!cobro) throw new StellarError(404, "We couldn't find that charge");
   if (cobro.status === "PAID") return vistaCobro(cobro);
-  if (cobro.splits) {
-    await resolverPagoEnviado(cobro);
-    return vistaCobro(
-      await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
-    );
-  }
-
-  const { pagos, cursor } = await paymentsSince(cobro.address, cobro.cursor);
-  if (cursor === cobro.cursor) return vistaCobro(cobro);
-
-  const nuevos = pagos.flatMap((op) => {
-    const amount = matchPayment(op, cobro);
-    return amount === null
-      ? []
-      : [{ operationId: op.id, chargeId: id, txHash: op.transaction_hash, payer: op.from!, amount }];
-  });
-
-  const actualizado = await prisma.$transaction(async (db) => {
-    // Bloquea el cobro: dos consultas a la vez no pueden pisarse el total.
-    await db.$queryRaw`SELECT id FROM stellar_charge WHERE id = ${id} FOR UPDATE`;
-    await db.stellarPayment.createMany({ data: nuevos, skipDuplicates: true });
-    const { _sum } = await db.stellarPayment.aggregate({
-      where: { chargeId: id },
-      _sum: { amount: true },
-    });
-    const received = _sum.amount ?? 0n;
-    const pagado = received >= cobro.amount;
-    return db.stellarCharge.update({
-      where: { id },
-      data: {
-        cursor,
-        received,
-        status: pagado ? "PAID" : received > 0n ? "UNDERPAID" : "PENDING",
-        paidAt: pagado ? new Date() : null,
-      },
-      include: { payments: true },
-    });
-  });
-  return vistaCobro(actualizado);
+  await refreshCharge(cobro);
+  return vistaCobro(
+    await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
+  );
 }
 
 export async function listCharges(userId: string, limit: number) {

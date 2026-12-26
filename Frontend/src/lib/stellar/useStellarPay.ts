@@ -10,9 +10,11 @@ import { stellarApi, type StellarCharge } from "./api"
 const INTERVALO_MS = 3000
 const ESPERA_MS = 5 * 60_000
 
-/** Con reparto, el cliente paga en una página propia: el QR estándar no alcanza. */
-const urlDePago = (cobro: StellarCharge) =>
-  cobro.uri ?? `${window.location.origin}/pay/${cobro.id}`
+/**
+ * The QR is always a web link: any phone camera can open it, while a SEP-7 link
+ * only works inside the few wallets that support it.
+ */
+const paymentPageUrl = (id: string) => `${window.location.origin}/pay/${id}`
 
 /** Incluye la comisión: lo que ve el comerciante tiene que sumar el total. */
 function detalleDelReparto({ splits, fee }: StellarCharge): Cobro["split"] {
@@ -53,7 +55,7 @@ export function useStellarPay(): Cobro {
       }
       try {
         const cobro = await stellarApi.crearCobro(usdAmount.toFixed(2), concept)
-        const paymentUrl = urlDePago(cobro)
+        const paymentUrl = paymentPageUrl(cobro.id)
         setPaymentUrl(paymentUrl)
         setSplit(detalleDelReparto(cobro))
         return { reference: cobro.id, paymentUrl, error: null }
@@ -88,8 +90,6 @@ export function useStellarPay(): Cobro {
       const incompleto = cobro?.status === "UNDERPAID"
       if (incompleto) {
         setMissingAmount(Number(cobro.amount) - Number(cobro.received))
-        // El QR pasa a pedir solo lo que falta.
-        setPaymentUrl(urlDePago(cobro))
       }
       // Con un pago a medias no se corta la espera: ya hay dinero del cliente.
       if (cobro && !incompleto && Date.now() >= limite) {

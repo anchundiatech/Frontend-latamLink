@@ -77,7 +77,7 @@ describe("useStellarSigner", () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     mocks.signRawHash.mockRejectedValue(new Error("cancelada"))
     const { result } = renderHook(() => useStellarSigner())
-    await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("No se envió nada")
+    await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("Nothing was sent")
     expect(mocks.enviar).not.toHaveBeenCalled()
   })
 

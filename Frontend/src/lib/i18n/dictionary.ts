@@ -151,6 +151,9 @@ const en = {
   checkout: {
     loading: "Loading",
     payTo: "Pay to",
+    payWithEmail: "Pay with email",
+    emailHint: "We'll send you a code. Nothing to install.",
+    haveWallet: "I already have a wallet",
     connect: "Pay with",
     pay: "Pay",
     change: "change",
@@ -315,6 +318,9 @@ const es: typeof en = {
   checkout: {
     loading: "Cargando",
     payTo: "Pagar a",
+    payWithEmail: "Pagar con tu correo",
+    emailHint: "Te enviamos un código. No tenés que instalar nada.",
+    haveWallet: "Ya tengo una wallet",
     connect: "Pagar con",
     pay: "Pagar",
     change: "cambiar",
