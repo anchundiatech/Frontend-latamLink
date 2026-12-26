@@ -13,7 +13,7 @@ const CONSULTA_MS = 3000
 const MARGEN_MS = 90_000
 
 const boton =
-  "w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-50 text-white font-heading font-medium px-6 py-3.5 rounded-default transition-all text-sm"
+  "w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-50 text-white font-heading font-medium px-6 py-3.5 rounded-default transition-colors text-sm"
 
 interface Conexion {
   wallet: WalletCliente
@@ -131,9 +131,9 @@ export function Checkout({ id }: { id: string }) {
   }
 
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center p-4 gap-6">
+    <main className="min-h-dvh bg-surface-container flex flex-col items-center justify-center p-4 gap-6">
       <Logo size={44} />
-      <div className="glass-strong rounded-xl p-6 sm:p-8 w-full max-w-sm text-center space-y-6">
+      <div className="glass-strong receipt-edge rounded-t-xl p-6 sm:p-8 w-full max-w-sm text-center space-y-6">
         {!cobro ? (
           error ? (
             <p role="alert" className="text-sm text-on-surface">{error}</p>
@@ -145,7 +145,7 @@ export function Checkout({ id }: { id: string }) {
             <div>
               <p className="text-sm text-on-surface-variant">{t.payTo}</p>
               <h1 className="text-lg font-heading text-on-surface">{cobro.merchant}</h1>
-              <p className="text-4xl font-heading font-semibold text-on-surface mt-4">
+              <p className="text-5xl font-medium text-on-surface mt-4">
                 {Number(cobro.amount).toFixed(2)}{" "}
                 <span className="text-base text-on-surface-variant">USDC</span>
               </p>
