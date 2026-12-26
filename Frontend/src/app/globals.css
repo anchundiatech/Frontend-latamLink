@@ -4,101 +4,125 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Neutros grises para la app. La landing los cambia por un tono papel (.landing). */
 :root {
-  /* Tarjetas translúcidas: siguen al tema igual que el texto que llevan. */
-  --glass-bg: rgba(255, 255, 255, 0.65);
-  --glass-bg-hover: rgba(255, 255, 255, 0.9);
-  --glass-bg-strong: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(15, 17, 26, 0.1);
-  --glass-border-strong: rgba(15, 17, 26, 0.12);
-  --glass-shadow: 0 10px 40px rgba(15, 17, 26, 0.12);
-
-  --background: #ffffff;
-  --surface: #f4f7fb;
-  --surface-dim: #e8edf5;
+  --background: #fafafa;
+  --surface: #ffffff;
+  --surface-dim: #f4f4f5;
   --surface-bright: #ffffff;
 
-  /* Paleta de marca — AGENTS.md §5.1 */
-  --primary: #9945ff; /* Primario Solana */
-  --secondary: #14f195; /* Secundario / Éxito */
-  --accent-blue: #00c2ff; /* Complementario */
-  --accent-alert: #ff9f43; /* Acento Alerta */
+  /* Acento: el verde azulado del logo. Para volver a otro color de marca
+     alcanza con cambiar --primary y --primary-ink. */
+  --primary: #0f766e; /* rellenos, siempre con texto blanco */
+  --primary-ink: #0f766e; /* texto e iconos */
 
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
+  --success: #166534;
+  --warning: #92400e;
+  --error: #b91c1c;
+  --error-fill: #b91c1c;
 
-  --border: rgba(0, 0, 0, 0.08);
+  --text-primary: #171717;
+  --text-secondary: #595959;
 
-  /* Escala tonal de superficie (inputs, tracks, botones de teclado) */
-  --surface-container-low: #f4f7fb;
-  --surface-container: #e8edf5;
-  --surface-container-high: #dde3ee;
-  --surface-container-highest: #d2d9e8;
+  --border: rgba(23, 23, 23, 0.1);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --floating-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --scrollbar: rgba(23, 23, 23, 0.2);
+
+  --surface-container-low: #f7f7f8;
+  --surface-container: #f0f0f1;
+  --surface-container-high: #e6e6e8;
+  --surface-container-highest: #dcdcdf;
 }
 
 .dark {
-  --glass-bg: rgba(23, 31, 51, 0.55);
-  --glass-bg-hover: rgba(23, 31, 51, 0.75);
-  --glass-bg-strong: rgba(23, 31, 51, 0.82);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-border-strong: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  --background: #141415;
+  --surface: #19191b;
+  --surface-dim: #0f0f10;
+  --surface-bright: #232325;
 
-  --background: #0f111a; /* Base Dark — AGENTS.md §5.1 */
-  --surface: #161926; /* Neutral — AGENTS.md §5.1 */
-  --surface-dim: #12141e;
-  --surface-bright: #1d2030;
+  --primary: #0f766e;
+  --primary-ink: #5cc8bb;
 
-  --primary: #9945ff;
-  --secondary: #14f195;
-  --accent-blue: #00c2ff;
-  --accent-alert: #ff9f43;
+  --success: #6fcf97;
+  --warning: #e3ad62;
+  --error: #f28b8b;
+  --error-fill: #b4232a;
 
-  --text-primary: #f3f4f8;
-  --text-secondary: #9198b0;
+  --text-primary: #ededed;
+  --text-secondary: #a1a1a6;
 
-  --border: rgba(255, 255, 255, 0.08);
+  --border: rgba(237, 237, 237, 0.1);
+  --card-shadow: none;
+  --floating-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  --scrollbar: rgba(237, 237, 237, 0.16);
 
-  --surface-container-low: #161926;
-  --surface-container: #1d2030;
-  --surface-container-high: #262b3d;
-  --surface-container-highest: #2f3548;
+  --surface-container-low: #1f1f21;
+  --surface-container: #262628;
+  --surface-container-high: #2f2f32;
+  --surface-container-highest: #3a3a3e;
+}
+
+/* La landing vive en el mostrador: papel de recibo y madera. */
+.landing {
+  --background: #f7f4ee;
+  --surface: #fdfbf7;
+  --surface-dim: #efe9df;
+  --surface-bright: #ffffff;
+  --text-primary: #1f1b16;
+  --text-secondary: #5e554a;
+  --border: rgba(31, 27, 22, 0.12);
+  --surface-container-low: #f7f4ee;
+  --surface-container: #efe9df;
+}
+
+.dark .landing {
+  --background: #161513;
+  --surface: #1c1a18;
+  --surface-dim: #12110f;
+  --surface-bright: #262421;
+  --text-primary: #efe9de;
+  --text-secondary: #aaa398;
+  --border: rgba(239, 233, 222, 0.12);
+  --surface-container-low: #211f1c;
+  --surface-container: #262421;
 }
 
 @theme inline {
+  /* ========= COLOR ========= */
 
-
-    /* ========= color ========= */
-
-
-   --color-background: var(--background);
+  --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-dim: var(--surface-dim);
   --color-surface-bright: var(--surface-bright);
 
+  /* Los rellenos y la tinta del acento son distintos en oscuro: el relleno
+     lleva texto blanco y la tinta se lee sobre la superficie. */
   --color-primary: var(--primary);
-  --color-secondary: var(--secondary);
-  --color-accent-blue: var(--accent-blue);
-  --color-accent-alert: var(--accent-alert);
+  --text-color-primary: var(--primary-ink);
+  --color-secondary: var(--primary);
+  --text-color-secondary: var(--primary-ink);
+  --color-accent-blue: var(--primary-ink);
+  --color-accent-alert: var(--warning);
 
-  /* Texto legible sobre fondos de color de marca (contraste fijo, no depende de light/dark) */
   --color-on-primary: #ffffff;
-  --color-on-secondary: #0f111a;
+  --color-on-secondary: #ffffff;
 
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
 
   --color-border: var(--border);
 
-  --color-success: #14f195;
-  --color-warning: #ff9f43;
-  --color-error: #ef4444;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --background-color-error: var(--error-fill);
 
-  --color-obsidian: #020617;
-
-  /* Alias usados en el portal (dashboard/POS/settings) — mismos tokens de marca */
+  /* Nombres heredados del portal. Apuntan al único acento. */
   --color-electric-purple: var(--primary);
-  --color-electric-teal: var(--accent-blue);
+  --text-color-electric-purple: var(--primary-ink);
+  --color-electric-teal: var(--primary);
+  --text-color-electric-teal: var(--primary-ink);
   --color-on-surface: var(--text-primary);
   --color-on-surface-variant: var(--text-secondary);
 
@@ -106,27 +130,30 @@
   --color-surface-container: var(--surface-container);
   --color-surface-container-high: var(--surface-container-high);
   --color-surface-container-highest: var(--surface-container-highest);
+
   /* ========= TYPOGRAPHY ========= */
 
-  --font-heading: "Fraunces", serif;
-  --font-body: "DM Sans", sans-serif;
+  /* Fraunces solo para titulares grandes. La interfaz usa DM Sans. */
+  --font-display: var(--font-fraunces), serif;
+  --font-heading: var(--font-dm-sans), sans-serif;
+  --font-body: var(--font-dm-sans), sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
 
   /* ========= DISPLAY ========= */
 
   --text-display-lg: 64px;
   --text-display-lg--line-height: 1.05;
-  --text-display-lg--font-weight: 700;
-  --text-display-lg--letter-spacing: -0.05em;
+  --text-display-lg--font-weight: 500;
+  --text-display-lg--letter-spacing: -0.03em;
 
   --text-headline-xl: 40px;
   --text-headline-xl--line-height: 1.1;
-  --text-headline-xl--font-weight: 700;
-  --text-headline-xl--letter-spacing: -0.03em;
+  --text-headline-xl--font-weight: 500;
+  --text-headline-xl--letter-spacing: -0.02em;
 
   --text-headline-lg: 28px;
   --text-headline-lg--line-height: 1.2;
-  --text-headline-lg--font-weight: 600;
+  --text-headline-lg--font-weight: 500;
 
   --text-body-lg: 18px;
   --text-body-lg--line-height: 1.7;
@@ -139,47 +166,25 @@
   --text-label-md: 14px;
   --text-label-md--line-height: 1.2;
   --text-label-md--font-weight: 500;
-  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--letter-spacing: 0;
 
   /* ========= RADIUS ========= */
 
-  --radius-sm: 0.25rem;
-  --radius-default: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
+  --radius-sm: 4px;
+  --radius-default: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
 
   /* ========= ANIMATIONS ========= */
 
-  --animate-fade-in: fade-in 0.5s ease-out;
-  --animate-slide-up: slide-up 0.5s ease-out;
-  --animate-scale-in: scale-in 0.2s ease-out;
-  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-scale-in: scale-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ========= KEYFRAMES ========= */
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
 @keyframes scale-in {
   from {
@@ -193,80 +198,40 @@
   }
 }
 
-@keyframes pulse-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 10px rgba(0, 194, 255, 0.25);
-  }
-
-  50% {
-    box-shadow: 0 0 30px rgba(153, 69, 255, 0.5);
-  }
-}
-
 /* ========= UTILITIES ========= */
 
+/* Tarjeta: superficie y línea fina. El nombre quedó de la versión translúcida. */
 @utility glass {
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
 }
 
 @utility glass-hover {
   &:hover {
-    background-color: var(--glass-bg-hover);
-    border-color: rgba(168, 85, 247, 0.35);
+    background-color: var(--surface-container);
   }
 }
 
 @utility glass-strong {
-  background-color: var(--glass-bg-strong);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
 }
 
-@utility text-gradient {
-  background: linear-gradient(
-    135deg,
-    #00c2ff 0%,
-    #9945ff 100%
-  );
-
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Borde perforado de un recibo. Solo para comprobantes y repartos. */
+@utility receipt-edge {
+  --notch: 6px;
+  padding-bottom: calc(var(--notch) * 3);
+  border-bottom-width: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  mask:
+    radial-gradient(circle at 50% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
+    50% 100% / calc(var(--notch) * 3) 100% repeat-x;
 }
 
-@utility card-interactive {
-  position: relative;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08))
-      border-box;
-  transition:
-    background 0.3s ease,
-    box-shadow 0.3s ease;
-
-  &:hover,
-  &:focus-within {
-    background:
-      linear-gradient(var(--surface), var(--surface)) padding-box,
-      linear-gradient(135deg, #00c2ff, #9945ff) border-box;
-    box-shadow:
-      0 0 24px rgba(153, 69, 255, 0.18),
-      0 0 12px rgba(0, 194, 255, 0.12);
-  }
-}
-
-@utility neon-border {
-  border: 1px solid rgba(0, 194, 255, 0.3);
-  box-shadow:
-    0 0 10px rgba(0, 194, 255, 0.15),
-    0 0 30px rgba(153, 69, 255, 0.1);
+@utility receipt-rule {
+  border-top: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
 }
 
 /* ========= BASE ========= */
@@ -278,44 +243,55 @@ html {
 body {
   background-color: var(--color-background);
   color: var(--color-text-primary);
-  font-family: var(--font-body);
+  font-family: var(--font-dm-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
 
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ========= HEADINGS ========= */
+/* En la capa base para que text-white y font-display puedan reemplazarlo. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-dm-sans), sans-serif;
+    color: var(--text-primary);
+  }
+}
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-heading);
-  color: var(--color-text-primary);
+:focus-visible {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Bordes pensados solo para fondo oscuro que quedan en el POS, el retiro y el
+   reparto. Se puede borrar cuando esos archivos usen border-border. */
+.border-white\/5,
+.border-white\/10 {
+  border-color: var(--border);
 }
 
 /* ========= SCROLLBAR ========= */
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  scrollbar-color: var(--scrollbar) transparent;
 }
