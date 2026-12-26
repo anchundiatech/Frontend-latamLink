@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useStellarPay } from "./useStellarPay"
 
-const api = vi.hoisted(() => ({ crearCobro: vi.fn(), cobro: vi.fn() }))
+const api = vi.hoisted(() => ({ crearCobro: vi.fn(), cobro: vi.fn(), cancelarCobro: vi.fn() }))
 vi.mock("./api", () => ({ stellarApi: api }))
 
 const cobro = (extra: object) => ({
   id: "c1",
   status: "PENDING",
+  state: "PENDING",
+  expiresInMs: 900_000,
   amount: "2.0000000",
   received: "0.0000000",
   payments: [],
@@ -81,10 +83,41 @@ describe("useStellarPay", () => {
     expect(result.current.paymentStatus).toBe("pending")
   })
 
+  it("does not expire on its own while the customer is paying", async () => {
+    const result = await cobrando()
+    expect(result.current.watchTimeoutMs).toBe(900_000)
+    api.cobro.mockResolvedValue(cobro({ state: "PROCESSING", expiresInMs: null }))
+    await avanzar(20 * 60_000)
+    expect(result.current.paymentStatus).toBe("pending")
+    expect(result.current.customerPaying).toBe(true)
+  })
+
+  it("canceling stops the QR on the server", async () => {
+    const result = await cobrando()
+    api.cancelarCobro.mockResolvedValue(cobro({ state: "CANCELED" }))
+    await act(async () => expect(await result.current.cancel()).toBe(true))
+    expect(api.cancelarCobro).toHaveBeenCalledWith("c1")
+    expect(result.current.paymentStatus).toBe("idle")
+  })
+
+  it("canceling a charge that was just paid shows it as paid", async () => {
+    const result = await cobrando()
+    api.cancelarCobro.mockResolvedValue(cobro({ status: "PAID", state: "PAID", received: "2" }))
+    await act(async () => expect(await result.current.cancel()).toBe(false))
+    expect(result.current.paymentStatus).toBe("confirmed")
+  })
+
+  it("if it cannot be canceled, the POS keeps waiting for the payment", async () => {
+    const result = await cobrando()
+    api.cancelarCobro.mockRejectedValue(new Error("The customer is paying right now"))
+    await act(async () => expect(result.current.cancel()).rejects.toThrow("paying right now"))
+    expect(result.current.paymentStatus).toBe("pending")
+  })
+
   it("vence si nadie pagó y deja de consultar", async () => {
     const result = await cobrando()
-    api.cobro.mockResolvedValue(cobro({}))
-    await avanzar(5 * 60_000 + 3000)
+    api.cobro.mockResolvedValue(cobro({ state: "EXPIRED", expiresInMs: null }))
+    await avanzar(3000)
     expect(result.current.paymentStatus).toBe("expired")
     const consultas = api.cobro.mock.calls.length
     await avanzar(30_000)

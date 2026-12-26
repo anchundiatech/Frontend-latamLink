@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Check, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
+import { Check, CircleSlash, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { config } from "@/lib/config"
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
@@ -10,8 +10,11 @@ import { CanceladoPorCliente, cargarWallets, type WalletCliente } from "@/lib/st
 import { shortenAddress } from "@/lib/utils"
 import { EmailPay } from "./EmailPay"
 import { payButton, walletButton } from "./styles"
+import { TimeLeft } from "./TimeLeft"
 
-const CONSULTA_MS = 3000
+const PROCESSING_POLL_MS = 3000
+/** Slower while nobody is paying: only to notice a cancellation or another payer. */
+const PENDING_POLL_MS = 6000
 /** Se rearma con margen: el cliente todavía tiene que leer y firmar. */
 const MARGEN_MS = 90_000
 
@@ -58,20 +61,21 @@ export function Checkout({ id }: { id: string }) {
     }
   }, [id])
 
-  // Enviado y sin confirmar: se pregunta hasta saber cómo terminó.
+  // Until the charge is over, the merchant can cancel it or someone else can pay.
+  const open = enCurso || cobro?.status === "PENDING"
   useEffect(() => {
-    if (!enCurso) return
+    if (!open) return
     const timer = setInterval(() => {
       checkoutApi
         .ver(id)
         .then((c) => {
           setCobro(c)
-          if (c.status === "PENDING") setError(t.notConfirmed)
+          if (enCurso && c.status === "PENDING") setError(t.notConfirmed)
         })
         .catch(() => {})
-    }, CONSULTA_MS)
+    }, enCurso ? PROCESSING_POLL_MS : PENDING_POLL_MS)
     return () => clearInterval(timer)
-  }, [enCurso, id, t.notConfirmed])
+  }, [open, enCurso, id, t.notConfirmed])
 
   // Lo armado vence a los minutos; se renueva mientras el cliente no firma.
   useEffect(() => {
@@ -175,6 +179,14 @@ export function Checkout({ id }: { id: string }) {
                   </a>
                 )}
               </div>
+            ) : cobro.status === "CANCELED" || cobro.status === "EXPIRED" ? (
+              <div className="space-y-2">
+                <CircleSlash className="w-10 h-10 text-on-surface-variant mx-auto" />
+                <p className="text-base font-heading text-on-surface">
+                  {cobro.status === "CANCELED" ? t.canceled : t.expired}
+                </p>
+                <p className="text-xs text-on-surface-variant">{t.askForNew}</p>
+              </div>
             ) : enCurso || paso === "enviando" ? (
               <div className="space-y-3" role="status">
                 <Loader2 className="w-6 h-6 animate-spin text-electric-purple mx-auto" />
@@ -232,6 +244,10 @@ export function Checkout({ id }: { id: string }) {
                 )}
                 {error && <p role="alert" className="text-xs text-error">{error}</p>}
               </div>
+            )}
+
+            {cobro.expiresInMs !== null && paso !== "enviando" && (
+              <TimeLeft key={cobro.expiresInMs} ms={cobro.expiresInMs} label={t.expiresIn} />
             )}
 
             {cobro.accounts > 1 && (

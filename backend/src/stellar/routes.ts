@@ -187,6 +187,10 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
     "/charges/:id",
     responder((user, req) => service.getCharge(user, String(req.params.id))),
   );
+  router.post(
+    "/charges/:id/cancel",
+    responder((user, req) => service.cancelCharge(user, String(req.params.id))),
+  );
 
   return router;
 }

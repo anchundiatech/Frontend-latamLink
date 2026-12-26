@@ -21,8 +21,8 @@ import {
 // all of them or none. These functions are public (the customer has no
 // LatamLink account) and trust nothing they receive.
 
-/** Después de esto la página deja de aceptar el pago. */
-const VIGENCIA_MS = 60 * 60_000;
+/** How long a QR can be paid. The POS and the page both show this same limit. */
+const CHARGE_LIFETIME_MS = 15 * 60_000;
 /** Margen para que la red publique una transacción que entró sobre la hora. */
 const GRACIA_MS = 60_000;
 
@@ -83,6 +83,27 @@ export async function findCharge(id: string): Promise<CobroConComercio> {
   return cobro;
 }
 
+const timeLeft = (cobro: StellarCharge): number =>
+  Math.max(0, cobro.createdAt.getTime() + CHARGE_LIFETIME_MS - Date.now());
+
+export type ChargeState = "PENDING" | "PROCESSING" | "PAID" | "CANCELED" | "EXPIRED";
+
+/** Single source of truth for the POS and the customer's page. */
+export function chargeState(cobro: StellarCharge): ChargeState {
+  if (cobro.status === "PAID") return "PAID";
+  if (cobro.payTxHash) return "PROCESSING";
+  if (cobro.canceledAt) return "CANCELED";
+  // With part of the money already in, the customer can still pay the rest.
+  return timeLeft(cobro) === 0 && cobro.received === 0n ? "EXPIRED" : "PENDING";
+}
+
+/**
+ * Remaining time, not a date: the clock of the phone may be wrong. Null when
+ * time is no longer running.
+ */
+export const expiresInMs = (cobro: StellarCharge): number | null =>
+  chargeState(cobro) === "PENDING" && cobro.received === 0n ? timeLeft(cobro) : null;
+
 /** Lo que ve el cliente. Los nombres y porcentajes del reparto son del comercio. */
 function vista(cobro: CobroConComercio) {
   const paid = cobro.status === "PAID";
@@ -94,7 +115,8 @@ function vista(cobro: CobroConComercio) {
     amount: formatAmount(paid ? cobro.amount : amountOwed(cobro)),
     concept: cobro.concept,
     accounts: payouts(cobro).length,
-    status: paid ? "PAID" : cobro.payTxHash ? "PROCESSING" : "PENDING",
+    status: chargeState(cobro),
+    expiresInMs: expiresInMs(cobro),
     explorerUrl: paid && lastPayment ? `${EXPLORER_URL}/tx/${lastPayment.txHash}` : null,
   };
 }
@@ -139,34 +161,54 @@ export async function refreshCharge(cobro: StellarCharge): Promise<void> {
   if (enRed === "fallida" || vencido) return liberar(cobro);
 }
 
+/**
+ * What the customer's page asks every few seconds. While nobody is paying it
+ * does not read the network: the POS already does, and Horizon limits requests.
+ */
 export async function getCheckout(id: string) {
   const cobro = await findCharge(id);
-  if (cobro.status === "PAID") return vista(cobro);
+  if (chargeState(cobro) !== "PROCESSING") return vista(cobro);
   await refreshCharge(cobro);
   return vista(await findCharge(id));
+}
+
+/** Charge about to be paid, after checking on the network how much is still owed. */
+export async function findPayable(id: string, payer: string): Promise<CobroConComercio> {
+  const cobro = await findCharge(id);
+  requirePayable(cobro, payer);
+  if (cobro.splits) return cobro;
+  await syncDirectCharge(cobro);
+  const current = await findCharge(id);
+  requirePayable(current, payer);
+  return current;
 }
 
 export function requirePayable(cobro: StellarCharge, payer: string): void {
   if (payer === cobro.address) {
     throw new StellarError(422, "That account receives this charge. Pay with a different one.");
   }
-  if (cobro.status === "PAID") throw new StellarError(409, "This charge has already been paid");
-  if (cobro.payTxHash) throw new StellarError(409, "A payment for this charge is already in progress");
-  if (Date.now() > cobro.createdAt.getTime() + VIGENCIA_MS) {
+  const state = chargeState(cobro);
+  if (state === "PAID") throw new StellarError(409, "This charge has already been paid");
+  if (state === "PROCESSING") {
+    throw new StellarError(409, "A payment for this charge is already in progress");
+  }
+  if (state === "CANCELED") {
+    throw new StellarError(410, "The merchant canceled this charge. Ask for a new QR code.");
+  }
+  if (state === "EXPIRED") {
     throw new StellarError(410, "This charge has expired. Ask for a new QR code.");
   }
 }
 
 /** Arma el pago para la cuenta del cliente. No guarda nada: al volver firmado se verifica. */
 export async function buildCheckoutPayment(id: string, address: string) {
-  const cobro = await findCharge(id);
-  requirePayable(cobro, address);
+  const cobro = await findPayable(id, address);
 
   const cliente = await getAccount(address);
   if (!cliente || cliente.usdc === null) {
     throw new StellarError(422, "That account has no USDC on Stellar");
   }
-  if (cliente.usdc < cobro.amount) {
+  if (cliente.usdc < amountOwed(cobro)) {
     throw new StellarError(
       422,
       `Insufficient balance: that account has ${formatAmount(cliente.usdc)} USDC`,
@@ -218,7 +260,7 @@ export async function settle(
   // Reserva el cobro antes de enviar: de dos pagos simultáneos pasa uno solo.
   const reserva = { payTxHash: txHash, payer, payExpires: expires };
   const { count } = await prisma.stellarCharge.updateMany({
-    where: { id, status: { not: "PAID" }, received: cobro.received, payTxHash: null },
+    where: { id, status: { not: "PAID" }, received: cobro.received, payTxHash: null, canceledAt: null },
     data: reserva,
   });
   if (count === 0) throw new StellarError(409, "A payment for this charge is already in progress");

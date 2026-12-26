@@ -8,7 +8,6 @@ import { useTxStore } from "@/lib/store/useTxStore"
 import { stellarApi, type StellarCharge } from "./api"
 
 const INTERVALO_MS = 3000
-const ESPERA_MS = 5 * 60_000
 
 /**
  * The QR is always a web link: any phone camera can open it, while a SEP-7 link
@@ -33,6 +32,9 @@ export function useStellarPay(): Cobro {
   const [missingAmount, setMissingAmount] = useState<number | null>(null)
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null)
   const [split, setSplit] = useState<Cobro["split"]>(null)
+  const [customerPaying, setCustomerPaying] = useState(false)
+  const [timeToPay, setTimeToPay] = useState(0)
+  const chargeId = useRef<string | null>(null)
   const detener = useRef<(() => void) | null>(null)
 
   const reset = useCallback(() => {
@@ -43,6 +45,19 @@ export function useStellarPay(): Cobro {
     setMissingAmount(null)
     setExplorerUrl(null)
     setSplit(null)
+    setCustomerPaying(false)
+    chargeId.current = null
+  }, [])
+
+  const markPaid = useCallback((charge: StellarCharge) => {
+    detener.current?.()
+    detener.current = null
+    setMissingAmount(null)
+    setCustomerPaying(false)
+    setExplorerUrl(charge.payments.at(-1)?.explorerUrl ?? null)
+    useMerchantStore.getState().incrementPayments(Number(charge.received))
+    useTxStore.setState({ lastFetched: 0 })
+    setPaymentStatus("confirmed")
   }, [])
 
   useEffect(() => () => detener.current?.(), [])
@@ -58,6 +73,8 @@ export function useStellarPay(): Cobro {
         const paymentUrl = paymentPageUrl(cobro.id)
         setPaymentUrl(paymentUrl)
         setSplit(detalleDelReparto(cobro))
+        setTimeToPay(cobro.expiresInMs ?? 0)
+        chargeId.current = cobro.id
         return { reference: cobro.id, paymentUrl, error: null }
       } catch (err) {
         console.error("Could not create the charge:", err)
@@ -70,7 +87,6 @@ export function useStellarPay(): Cobro {
   const startWatching = useCallback((id: string) => {
     detener.current?.()
     setPaymentStatus("pending")
-    const limite = Date.now() + ESPERA_MS
     let activo = true
     let timer: ReturnType<typeof setTimeout>
 
@@ -80,21 +96,19 @@ export function useStellarPay(): Cobro {
       if (!activo) return
 
       if (cobro?.status === "PAID") {
-        setMissingAmount(null)
-        setExplorerUrl(cobro.payments.at(-1)?.explorerUrl ?? null)
-        useMerchantStore.getState().incrementPayments(Number(cobro.received))
-        useTxStore.setState({ lastFetched: 0 })
-        setPaymentStatus("confirmed")
+        markPaid(cobro)
         return
       }
-      const incompleto = cobro?.status === "UNDERPAID"
-      if (incompleto) {
-        setMissingAmount(Number(cobro.amount) - Number(cobro.received))
-      }
-      // Con un pago a medias no se corta la espera: ya hay dinero del cliente.
-      if (cobro && !incompleto && Date.now() >= limite) {
-        setPaymentStatus("expired")
-        return
+      if (cobro) {
+        setCustomerPaying(cobro.state === "PROCESSING")
+        if (cobro.status === "UNDERPAID") {
+          setMissingAmount(Number(cobro.amount) - Number(cobro.received))
+        }
+        // The server decides: with a payment on its way, the charge has not expired.
+        if (cobro.state === "EXPIRED" || cobro.state === "CANCELED") {
+          setPaymentStatus("expired")
+          return
+        }
       }
       timer = setTimeout(consultar, INTERVALO_MS)
     }
@@ -104,18 +118,32 @@ export function useStellarPay(): Cobro {
       activo = false
       clearTimeout(timer)
     }
-  }, [])
+  }, [markPaid])
+
+  const cancel = useCallback(async () => {
+    if (chargeId.current) {
+      const charge = await stellarApi.cancelarCobro(chargeId.current)
+      if (charge.state === "PAID") {
+        markPaid(charge)
+        return false
+      }
+    }
+    reset()
+    return true
+  }, [markPaid, reset])
 
   return {
     paymentUrl,
     cryptoAmount: null,
     paymentStatus,
     missingAmount,
+    customerPaying,
     explorerUrl,
     split,
-    watchTimeoutMs: ESPERA_MS,
+    watchTimeoutMs: timeToPay,
     generateUrl,
     startWatching,
+    cancel,
     reset,
   }
 }

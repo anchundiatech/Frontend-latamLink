@@ -206,6 +206,8 @@ model StellarCharge {
   payTxHash  String?             @unique @map("pay_tx_hash")
   payer      String?
   payExpires DateTime?           @map("pay_expires_at")
+  // The merchant canceled it in the POS: nobody can start paying it anymore.
+  canceledAt DateTime?           @map("canceled_at")
 
   merchant      StellarMerchant       @relation(fields: [merchantId], references: [id])
   payments      StellarPayment[]

@@ -35,11 +35,13 @@ export function usePOSController() {
     cryptoAmount,
     paymentStatus,
     missingAmount,
+    customerPaying,
     explorerUrl,
     split,
     watchTimeoutMs,
     generateUrl,
     startWatching,
+    cancel,
     reset,
   } = useCobro()
   const online = useOnlineStatus()
@@ -89,25 +91,35 @@ export function usePOSController() {
     reset()
   }, [reset])
 
-  const handleCancel = useCallback(() => {
-    reset()
-    setStep("input")
-  }, [reset])
+  const handleCancel = useCallback(async () => {
+    // Already over: there is nothing left to cancel.
+    if (paymentStatus !== "pending") {
+      reset()
+      setStep("input")
+      return
+    }
+    try {
+      if (await cancel()) setStep("input")
+      else toast.success("The customer had already paid.")
+    } catch (e) {
+      toast.error((e as Error).message)
+    }
+  }, [cancel, paymentStatus, reset])
 
   // This countdown mirrors the payment watcher's timeout window so the
   // merchant can see it (watchTimeoutMs comes from the watcher itself). A partial
-  // payment stops it: there is already customer money to complete.
+  // payment stops it, and so does one on its way: there is already customer money.
   useEffect(() => {
-    if (step !== "qr" || paymentStatus !== "pending" || missingAmount !== null) {
+    if (step !== "qr" || paymentStatus !== "pending" || missingAmount !== null || customerPaying) {
       setSecondsLeft(null)
       return
     }
-    setSecondsLeft(watchTimeoutMs / 1000)
+    setSecondsLeft(Math.floor(watchTimeoutMs / 1000))
     const interval = setInterval(() => {
       setSecondsLeft((s) => (s !== null && s > 0 ? s - 1 : 0))
     }, 1000)
     return () => clearInterval(interval)
-  }, [step, paymentStatus, missingAmount, watchTimeoutMs])
+  }, [step, paymentStatus, missingAmount, customerPaying, watchTimeoutMs])
 
   return {
     // amount
@@ -127,6 +139,7 @@ export function usePOSController() {
     cryptoAmount,
     paymentStatus,
     missingAmount,
+    waitingLabel: customerPaying ? "The customer is paying..." : "Waiting for the customer's payment...",
     explorerUrl,
     split,
     recipientAddress,

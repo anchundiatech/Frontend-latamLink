@@ -245,6 +245,7 @@ try {
   const direct = (await ana("POST", "/charges", { amount: "0.3" })).body;
   assert.ok(direct.uri);
   await pagar(direct.address, "0.1", direct.memo);
+  assert.equal((await ana("GET", `/charges/${direct.id}`)).body.status, "UNDERPAID");
   const rest = (await publico("GET", direct.id)).body;
   assert.deepEqual([rest.status, rest.amount, rest.accounts], ["PENDING", "0.2000000", 1]);
   assert.equal(
@@ -315,6 +316,33 @@ try {
   const again = await customer("POST", `/checkout/${big.id}/email-payment`, payer);
   assert.deepEqual([again.status, again.body.error], [422, "Insufficient balance: you have 2.5000000 USDC"]);
   ok("the test balance is given only once");
+
+  // ── Canceling: the old QR must stop working ──
+  const canceled = (await ana("POST", "/charges", { amount: "1" })).body;
+  assert.equal(canceled.state, "PENDING");
+  assert.ok(canceled.expiresInMs > 14 * 60_000);
+  const prepared = await publico("POST", `${canceled.id}/transaction`, { address: destino });
+  assert.equal((await beto("POST", `/charges/${canceled.id}/cancel`)).status, 404);
+  assert.equal((await ana("POST", `/charges/${canceled.id}/cancel`)).body.state, "CANCELED");
+  assert.equal((await publico("GET", canceled.id)).body.status, "CANCELED");
+  assert.equal(
+    (await publico("POST", `${canceled.id}/submit`, firmar(prepared.body.xdr, cliente))).status,
+    410,
+  );
+  assert.equal((await customer("POST", `/checkout/${canceled.id}/email-payment`, payer)).status, 410);
+  ok("a canceled charge cannot be paid, not even with a payment prepared before");
+  assert.equal((await ana("POST", `/charges/${next.id}/cancel`)).body.state, "PAID");
+  ok("canceling a paid charge reports the payment");
+
+  const old = (await ana("POST", "/charges", { amount: "1" })).body;
+  await prisma.stellarCharge.update({
+    where: { id: old.id },
+    data: { createdAt: new Date(Date.now() - 16 * 60_000) },
+  });
+  assert.equal((await ana("GET", `/charges/${old.id}`)).body.state, "EXPIRED");
+  assert.equal((await publico("GET", old.id)).body.status, "EXPIRED");
+  assert.equal((await publico("POST", `${old.id}/transaction`, { address: destino })).status, 410);
+  ok("the POS and the page expire together");
   console.log("\nTODO OK");
 } finally {
   server.close();

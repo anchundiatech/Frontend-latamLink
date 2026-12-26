@@ -171,16 +171,24 @@ export function useSolanaPay(): Cobro {
     setCryptoAmount(null)
   }, [stopWatching])
 
+  // A Solana QR has no server-side charge to cancel: closing it is all there is.
+  const cancel = useCallback(async () => {
+    reset()
+    return true
+  }, [reset])
+
   return {
     paymentUrl,
     paymentStatus,
     cryptoAmount,
     missingAmount: null,
+    customerPaying: false,
     explorerUrl: null,
     split: null,
     watchTimeoutMs: PAYMENT_WATCH_TIMEOUT_MS,
     generateUrl,
     startWatching,
+    cancel,
     reset,
   }
 }

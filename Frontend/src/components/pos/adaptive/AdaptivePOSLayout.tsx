@@ -25,11 +25,11 @@ export function AdaptivePOSLayout() {
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
   const goBack = () => {
-    controller.handleCancel()
+    void controller.handleCancel()
   }
 
   const handleRetry = () => {
-    controller.handleCancel()
+    void controller.handleCancel()
   }
 
   return (
