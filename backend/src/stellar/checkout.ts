@@ -3,26 +3,37 @@ import type { StellarCharge, StellarMerchant, StellarPayment } from "../../gener
 import { prisma } from "../lib/prisma.js";
 import { formatAmount } from "./amounts.js";
 import { EXPLORER_URL, NETWORK_PASSPHRASE, platformKeypair } from "./config.js";
+import {
+  buildContractPayment,
+  isContractCall,
+  isContractPayment,
+  paysWithContract,
+  recordContractPayment,
+  syncContractCharge,
+} from "./contract.js";
 import { syncDirectCharge } from "./directPayments.js";
 import { StellarError, mensajeDeRechazo } from "./errors.js";
 import { findTransaction, getAccount, submit } from "./network.js";
 import type { Envio } from "./splits.js";
 import {
+  CHECKOUT_TIMEOUT_S,
   type PagoRepartido,
   buildSplitPayment,
   esPagoRepartido,
   hashHex,
   parseTransaction,
+  sponsorFee,
 } from "./transactions.js";
 
 // The page every QR opens. A phone camera can open a web link but not a SEP-7
 // one, and a SEP-7 link has room for a single destination. Here the customer
-// signs one transaction with a payment per destination, and the network runs
-// all of them or none. These functions are public (the customer has no
-// LatamLink account) and trust nothing they receive.
+// signs one transaction that pays every destination or none: a call to our
+// contract or, without it, one payment per destination plus the memo. These
+// functions are public (the customer has no LatamLink account) and trust nothing
+// they receive.
 
 /** How long a QR can be paid. The POS and the page both show this same limit. */
-const CHARGE_LIFETIME_MS = 15 * 60_000;
+export const CHARGE_LIFETIME_MS = 15 * 60_000;
 /** Margen para que la red publique una transacción que entró sobre la hora. */
 const GRACIA_MS = 60_000;
 
@@ -123,8 +134,11 @@ function vista(cobro: CobroConComercio) {
 }
 
 async function marcarPagado(cobro: StellarCharge): Promise<void> {
-  if (!cobro.splits) return void (await syncDirectCharge(cobro));
   const txHash = cobro.payTxHash!;
+  if (paysWithContract(cobro)) {
+    return recordContractPayment(cobro, { txHash, payer: cobro.payer! });
+  }
+  if (!cobro.splits) return void (await syncDirectCharge(cobro));
   await prisma.$transaction(async (db) => {
     const { count } = await db.stellarCharge.updateMany({
       where: { id: cobro.id, payTxHash: txHash, status: { not: "PAID" } },
@@ -153,7 +167,7 @@ async function liberar(cobro: StellarCharge): Promise<void> {
 
 /** Brings an unpaid charge up to date with what happened on the network. */
 export async function refreshCharge(cobro: StellarCharge): Promise<void> {
-  if (cobro.status === "PAID") return;
+  if (cobro.status === "PAID" || (await syncContractCharge(cobro))) return;
   if (!cobro.splits && (await syncDirectCharge(cobro))) return;
   if (!cobro.payTxHash) return;
   const enRed = await findTransaction(cobro.payTxHash);
@@ -215,7 +229,9 @@ export async function buildCheckoutPayment(id: string, address: string) {
       `Insufficient balance: that account has ${formatAmount(cliente.usdc)} USDC`,
     );
   }
-  const tx = buildSplitPayment(cliente.account, paymentOf(cobro));
+  const tx = paysWithContract(cobro)
+    ? await buildContractPayment(cliente.account, cobro, CHECKOUT_TIMEOUT_S)
+    : buildSplitPayment(cliente.account, paymentOf(cobro));
   return {
     xdr: tx.toXDR(),
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -226,22 +242,28 @@ export async function buildCheckoutPayment(id: string, address: string) {
 export async function submitCheckout(id: string, signedXdr: string) {
   const cobro = await findCharge(id);
 
-  let tx;
+  let tx, envelope;
   try {
     tx = parseTransaction(signedXdr);
+    // The platform pays the network fee of a contract call, so the customer only
+    // needs USDC. It is sent after checking the payment, below.
+    envelope = isContractCall(tx) ? sponsorFee(tx, platformKeypair()) : tx;
   } catch {
     throw new StellarError(422, "The signed transaction is not valid");
   }
-  const txHash = hashHex(tx);
+  const txHash = hashHex(envelope);
   // Reenviar el mismo pago no lo repite: se devuelve cómo va.
   if (cobro.payTxHash === txHash) return getCheckout(id);
 
   requirePayable(cobro, tx.source);
-  if (tx.signatures.length === 0 || !esPagoRepartido(tx, paymentOf(cobro))) {
+  const matches = paysWithContract(cobro)
+    ? isContractPayment(tx, cobro)
+    : esPagoRepartido(tx, paymentOf(cobro));
+  if (tx.signatures.length === 0 || !matches) {
     throw new StellarError(422, "The signed transaction does not match this charge");
   }
 
-  return settle(cobro, tx, {
+  return settle(cobro, envelope, {
     payer: tx.source,
     expires: new Date(Number(tx.timeBounds!.maxTime) * 1000),
   });
@@ -264,7 +286,11 @@ export async function settle(
     where: { id, status: { not: "PAID" }, received: cobro.received, payTxHash: null, canceledAt: null },
     data: reserva,
   });
-  if (count === 0) throw new StellarError(409, "A payment for this charge is already in progress");
+  if (count === 0) {
+    // The same payment sent twice at once: the other request is taking care of it.
+    if ((await findCharge(id)).payTxHash === txHash) return getCheckout(id);
+    throw new StellarError(409, "A payment for this charge is already in progress");
+  }
   const reservado = { ...cobro, ...reserva };
 
   const r = await submit(tx);

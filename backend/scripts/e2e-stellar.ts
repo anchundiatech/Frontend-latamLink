@@ -1,43 +1,20 @@
 // Recorrido completo por HTTP contra testnet: activar, cobrar y retirar, más
 // los abusos que tiene que rechazar. Necesita DATABASE_URL y haber corrido
 // setup:stellar. La sesión se firma con una clave de prueba: no usa Privy.
+// Covers the classic payment (without STELLAR_POS_CONTRACT). The payment through
+// the contract is in e2e-contract.ts.
 import { strict as assert } from "node:assert";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { Asset, Keypair, Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { SignJWT, generateKeyPair } from "jose";
 import { prisma } from "../src/lib/prisma.js";
-import { requireSession } from "../src/stellar/auth.js";
-import { NETWORK_PASSPHRASE, USDC, horizon } from "../src/stellar/config.js";
-import { createStellarApp } from "../src/stellarServer.js";
+import { NETWORK_PASSPHRASE, POS_CONTRACT, USDC, horizon } from "../src/stellar/config.js";
+import { signHash, signXdr, startService } from "./stellarHarness.js";
 
-const { publicKey, privateKey } = await generateKeyPair("ES256");
-const server = createServer(createStellarApp(requireSession("e2e", async () => publicKey)));
-await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/stellar`;
-
-const corrida = Date.now();
-async function usuario(nombre: string) {
-  const token = await new SignJWT({})
-    .setProtectedHeader({ alg: "ES256" })
-    .setSubject(`did:privy:e2e-${corrida}-${nombre}`)
-    .setIssuer("privy.io")
-    .setAudience("e2e")
-    .setExpirationTime("10m")
-    .sign(privateKey);
-  return async (metodo: "GET" | "POST", ruta: string, body?: unknown) => {
-    const res = await fetch(base + ruta, {
-      method: metodo,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return { status: res.status, body: (await res.json()) as any };
-  };
-}
-const firma = (k: Keypair, hash: string) => ({
-  signature: Buffer.from(k.sign(Buffer.from(hash.slice(2), "hex"))).toString("hex"),
-});
+assert.equal(POS_CONTRACT, null, "Run it without STELLAR_POS_CONTRACT");
+const service = await startService();
+const usuario = service.user;
+const publico = service.page;
+const firma = signHash;
+const firmar = signXdr;
 const ok = (paso: string, extra = "") => console.log(`✓ ${paso} ${extra}`);
 
 const ana = await usuario("ana");
@@ -179,15 +156,6 @@ try {
 
   const conReparto = (await ana("POST", "/charges", { amount: "1", concept: "Reparto" })).body;
   assert.equal(conReparto.uri, null);
-  const publico = async (metodo: "GET" | "POST", ruta: string, body?: unknown) => {
-    const res = await fetch(`${base}/checkout/${ruta}`, {
-      method: metodo,
-      headers: { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return { status: res.status, body: (await res.json()) as any };
-  };
   const alreadyPaid = (await publico("GET", cobro.id)).body;
   assert.deepEqual([alreadyPaid.status, alreadyPaid.amount], ["PAID", "2.0000000"]);
   assert.equal((await publico("GET", "missing")).status, 404);
@@ -198,11 +166,6 @@ try {
 
   const armado = await publico("POST", `${conReparto.id}/transaction`, { address: destino });
   assert.equal(armado.status, 200, JSON.stringify(armado.body));
-  const firmar = (xdr: string, k: Keypair) => {
-    const tx = TransactionBuilder.fromXDR(xdr, NETWORK_PASSPHRASE);
-    tx.sign(k);
-    return { signedXdr: tx.toXDR() };
-  };
   const enviarPago = (body: unknown) => publico("POST", `${conReparto.id}/submit`, body);
   const otroPago = new TransactionBuilder(await horizon.loadAccount(destino), {
     fee: "100",
@@ -414,6 +377,6 @@ try {
   ok("el comerciante puede quedarse con lo pendiente");
   console.log("\nTODO OK");
 } finally {
-  server.close();
+  service.close();
   await prisma.$disconnect();
 }

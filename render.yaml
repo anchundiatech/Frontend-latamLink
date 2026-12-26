@@ -171,3 +171,6 @@ services:
         sync: false
       - key: STELLAR_PLATFORM_SECRET
         sync: false
+      # Printed by `pnpm run deploy:contract`. Without it, payments are classic.
+      - key: STELLAR_POS_CONTRACT
+        sync: false

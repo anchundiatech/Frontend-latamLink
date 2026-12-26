@@ -16,6 +16,7 @@ import {
   platformKeypair,
 } from "./config.js";
 import {
+  CHARGE_LIFETIME_MS,
   chargeState,
   exigirDestinosListos,
   expiresInMs,
@@ -23,6 +24,7 @@ import {
   leerEnvios,
   refreshCharge,
 } from "./checkout.js";
+import { chargeIdOf, newContractCharge } from "./contract.js";
 import { StellarError, mensajeDeRechazo } from "./errors.js";
 import {
   type SubmitResult,
@@ -107,6 +109,9 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
       ? leerEnvios(cobro).map((e) => ({ label: e.label, amount: formatAmount(e.amount) }))
       : null,
     fee: formatAmount(cobro.splitFee),
+    /** Where to verify the payment on the network without trusting us. */
+    contract: cobro.contract,
+    contractChargeId: cobro.contractCharge && chargeIdOf(cobro.contractCharge),
     createdAt: cobro.createdAt,
     paidAt: cobro.paidAt,
     payments: cobro.payments.map((p) => ({
@@ -417,14 +422,26 @@ export async function createCharge(userId: string, input: { amount: bigint; conc
   if (enElPago) await exigirDestinosListos(destinos);
   const aTerceros = envios.filter((e) => e.address !== merchant.address);
 
+  const createdAt = new Date();
+  const [cursor, onContract] = await Promise.all([
+    enElPago ? "0" : latestCursor(merchant.address),
+    newContractCharge({
+      merchant: merchant.address,
+      amount: input.amount,
+      shares: enElPago ? destinos : [],
+      expiresAt: new Date(createdAt.getTime() + CHARGE_LIFETIME_MS),
+    }),
+  ]);
   const cobro = await prisma.stellarCharge.create({
     data: {
+      ...onContract,
+      createdAt,
       merchantId: merchant.id,
       address: merchant.address,
       amount: input.amount,
       concept: input.concept,
       memo: newMemo(),
-      cursor: enElPago ? "0" : await latestCursor(merchant.address),
+      cursor,
       splits: enElPago ? guardarEnvios(envios) : undefined,
       manualSplits: conReparto && !enElPago ? guardarEnvios(aTerceros) : undefined,
       splitFee: comision,

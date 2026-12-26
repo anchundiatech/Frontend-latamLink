@@ -67,14 +67,16 @@ Gestor de paquetes: **pnpm siempre** (vía corepack), nunca npm.
 ## Servicio Stellar (testnet)
 
 Proceso aparte (`src/stellarServer.ts`, módulo `src/stellar/`): cobros en USDC
-sobre Stellar sin contrato. No usa las claves ni las tablas de Solana. Necesita
-Node 22.12 o superior.
+sobre Stellar, con el contrato de `contracts/latamlink-pos` o sin él. No usa las claves ni las tablas de Solana.
+Necesita Node 22.12 o superior.
 
 ```bash
 pnpm run setup:stellar   # crea y fondea la cuenta de la plataforma
 pnpm exec prisma migrate deploy
 pnpm run dev:stellar     # :3003
-pnpm run e2e:stellar     # recorrido completo contra testnet
+pnpm run e2e:stellar     # recorrido completo contra testnet, sin contrato
+pnpm run deploy:contract # publishes the contract and prints STELLAR_POS_CONTRACT
+pnpm run e2e:contract    # payments through the contract, against testnet
 ```
 
 | Método | Ruta | Para qué |

@@ -9,9 +9,10 @@ import {
   requirePayable,
   settle,
 } from "./checkout.js";
+import { buildContractPayment, paysWithContract } from "./contract.js";
 import { DAILY_TEST_BALANCES_CAP, TEST_BALANCE, platformKeypair } from "./config.js";
-import { StellarError } from "./errors.js";
-import { findTransaction, getAccount } from "./network.js";
+import { StellarError, mensajeDeRechazo } from "./errors.js";
+import { findTransaction, getAccount, submit } from "./network.js";
 import {
   TX_TIMEOUT_S,
   attachSignature,
@@ -59,15 +60,21 @@ export async function startEmailPayment(userId: string, chargeId: string, addres
   const balance = customer?.usdc ?? 0n;
   const owed = amountOwed(charge);
   const funded = balance < owed;
+  const withContract = paysWithContract(charge);
+  // A contract call goes alone in its transaction: a customer who has nothing yet
+  // first gets their account ready, and pays with a second signature.
+  const setupOnly = withContract && funded;
 
   let tx;
   if (customer && !funded) {
-    tx = buildCustomerPayment(customer.account, paymentOf(charge));
+    tx = withContract
+      ? await buildContractPayment(customer.account, charge, TX_TIMEOUT_S)
+      : buildCustomerPayment(customer.account, paymentOf(charge));
   } else {
     await requireTestBalance(userId, address, balance, owed);
     const source = await getAccount(platform);
     if (!source) throw new Error("The platform account does not exist on the network");
-    tx = buildFirstPayment(source.account, address, paymentOf(charge), {
+    tx = buildFirstPayment(source.account, address, setupOnly ? null : paymentOf(charge), {
       createAccount: customer === null,
       addTrustline: customer?.usdc == null,
       testBalance: TEST_BALANCE,
@@ -81,12 +88,19 @@ export async function startEmailPayment(userId: string, chargeId: string, addres
       userId,
       address,
       funded,
+      setupOnly,
       xdr: tx.toXDR(),
       txHash: hashHex(tx),
       expiresAt: new Date(Date.now() + TX_TIMEOUT_S * 1000),
     },
   });
-  return { id: payment.id, hashToSign: `0x${payment.txHash}`, expiresAt: payment.expiresAt };
+  return {
+    id: payment.id,
+    hashToSign: `0x${payment.txHash}`,
+    expiresAt: payment.expiresAt,
+    /** SETUP: the charge is still unpaid after this one. Ask for the next. */
+    step: setupOnly ? ("SETUP" as const) : ("PAY" as const),
+  };
 }
 
 export async function submitEmailPayment(
@@ -123,6 +137,14 @@ export async function submitEmailPayment(
   try {
     // The charge may have changed since the transaction was built.
     requirePayable(charge, payment.address);
+    if (payment.setupOnly) {
+      const r = await submit(envelope);
+      if (r.estado === "rechazada" && (await findTransaction(payment.txHash)) !== "exitosa") {
+        console.error(`[stellar] account setup ${id} rejected:`, r.codigos.join(", "));
+        throw new StellarError(422, mensajeDeRechazo(r.codigos));
+      }
+      return await getCheckout(chargeId);
+    }
     return await settle(charge, envelope, { payer: payment.address, expires: payment.expiresAt });
   } catch (err) {
     // A StellarError means the money did not move, so the customer can retry.

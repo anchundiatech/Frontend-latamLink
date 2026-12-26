@@ -157,7 +157,13 @@ export const checkoutApi = {
 /** Paying with an email: the customer signs in, and the server builds the payment. */
 export const emailPayApi = {
   start: (id: string, address: string) =>
-    llamar<{ id: string; hashToSign: `0x${string}`; expiresAt: string }>(
+    llamar<{
+      id: string
+      hashToSign: `0x${string}`
+      expiresAt: string
+      /** SETUP only leaves a new account ready: the payment is the next one. */
+      step?: "SETUP" | "PAY"
+    }>(
       `/checkout/${encodeURIComponent(id)}/email-payment`,
       { address }
     ),
