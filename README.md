@@ -25,7 +25,8 @@ to buy and no wallet to install.
 1. **Sign up.** The merchant's Stellar account is created behind the scenes.
    The platform sponsors its reserves, so it starts at 0 XLM.
 2. **Charge.** The merchant types an amount and shows a QR. The customer opens it
-   with the phone camera and pays from the browser.
+   with the phone camera, signs in with an email and pays. No wallet, no XLM, no
+   memo to copy. On testnet we also give them 5 test USDC the first time.
 3. **Split.** If the merchant set up *Split Routing*, one payment reaches
    several accounts at once: the shop, a supplier, savings. All of them get paid
    or none does, with no smart contract.
@@ -132,8 +133,8 @@ that way is found on the network by its memo.
 | Fee-bump transactions | The platform pays the network fee on withdrawals |
 | Multi-operation transactions | Atomic split without a contract |
 | Memos and Horizon | Match each payment to its sale |
-| Freighter, Albedo | Customers sign from the browser, on desktop or phone |
-| Privy | Merchants sign in with email; Privy holds the key |
+| Freighter, Albedo | Customers who already have a wallet can use it |
+| Privy | Merchants and customers sign in with email; Privy holds the key |
 
 **Safety rules**
 
@@ -166,7 +167,9 @@ commit from that stage is `6a3343e` (September 2, 2026).
 - The merchant screens have been tested end to end with a simulated Privy session.
   Signing with a live Privy account is still to be tested.
 - Payments with Freighter are built but have only been tested with Albedo.
-- With a split, the customer pays the network fee.
+- A customer who pays with their own wallet also pays the network fee. With an email, the
+  platform pays it.
+- Customers who pay with an email use test USDC. Loading real money is not built yet.
 
 ## En español
 

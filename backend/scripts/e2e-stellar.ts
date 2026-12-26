@@ -264,6 +264,57 @@ try {
   assert.equal(d1.body.payments.length, 2);
   assert.equal(d2.body.status, "PAID");
   ok("without a split, the page collects the rest and counts it once", d2.body.explorerUrl);
+
+  // ── Paying with an email: the customer starts with nothing at all ──
+  const customer = await usuario("customer");
+  const customerKey = Keypair.random();
+  assert.equal((await ana("POST", "/splits", { splits: reparto })).status, 200);
+  const sale = (await ana("POST", "/charges", { amount: "1" })).body;
+  const emailPath = `/checkout/${sale.id}/email-payment`;
+  const payer = { address: customerKey.publicKey() };
+  assert.equal((await publico("POST", `${sale.id}/email-payment`, payer)).status, 401);
+  const first = await customer("POST", emailPath, payer);
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  const firstSubmit = `${emailPath}/${first.body.id}/submit`;
+  assert.equal(
+    (await customer("POST", firstSubmit, firma(claveBeto, first.body.hashToSign))).status,
+    422,
+  );
+  const signature = firma(customerKey, first.body.hashToSign);
+  assert.equal((await beto("POST", firstSubmit, signature)).status, 404);
+  const [f1, f2] = await Promise.all([
+    customer("POST", firstSubmit, signature),
+    customer("POST", firstSubmit, signature),
+  ]);
+  assert.deepEqual([f1.status, f2.status], [200, 200], JSON.stringify([f1.body, f2.body]));
+  const paidSale = (await ana("GET", `/charges/${sale.id}`)).body;
+  assert.deepEqual([paidSale.status, paidSale.payments.length], ["PAID", 1]);
+  assert.equal(await saldoDe(customerKey), "4.0000000");
+  ok("email customer: account, test balance and split in one signature", paidSale.payments[0].explorerUrl);
+
+  assert.equal((await ana("POST", "/splits", { splits: [] })).status, 200);
+  const next = (await ana("POST", "/charges", { amount: "1.5" })).body;
+  const second = await customer("POST", `/checkout/${next.id}/email-payment`, payer);
+  assert.equal(second.status, 201, JSON.stringify(second.body));
+  const done = await customer(
+    "POST",
+    `/checkout/${next.id}/email-payment/${second.body.id}/submit`,
+    firma(customerKey, second.body.hashToSign),
+  );
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  const paidNext = (await ana("GET", `/charges/${next.id}`)).body;
+  assert.deepEqual([paidNext.status, paidNext.received], ["PAID", "1.5000000"]);
+  assert.equal(await saldoDe(customerKey), "2.5000000");
+  const noXlm = (await horizon.loadAccount(customerKey.publicKey())).balances.find(
+    (b) => b.asset_type === "native",
+  );
+  assert.equal(Number(noXlm?.balance), 0);
+  ok("second purchase from the balance, still with 0 XLM", paidNext.payments[0].explorerUrl);
+
+  const big = (await ana("POST", "/charges", { amount: "3" })).body;
+  const again = await customer("POST", `/checkout/${big.id}/email-payment`, payer);
+  assert.deepEqual([again.status, again.body.error], [422, "Insufficient balance: you have 2.5000000 USDC"]);
+  ok("the test balance is given only once");
   console.log("\nTODO OK");
 } finally {
   server.close();

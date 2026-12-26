@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Check, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
 import { Logo } from "@/components/Logo"
+import { config } from "@/lib/config"
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
 import { checkoutApi, type Checkout as DatosCobro, type PagoArmado } from "@/lib/stellar/api"
 import { CanceladoPorCliente, cargarWallets, type WalletCliente } from "@/lib/stellar/wallets"
 import { shortenAddress } from "@/lib/utils"
+import { EmailPay } from "./EmailPay"
+import { payButton, walletButton } from "./styles"
 
 const CONSULTA_MS = 3000
 /** Se rearma con margen: el cliente todavía tiene que leer y firmar. */
 const MARGEN_MS = 90_000
-
-const boton =
-  "w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-50 text-white font-heading font-medium px-6 py-3.5 rounded-default transition-all text-sm"
 
 interface Conexion {
   wallet: WalletCliente
@@ -33,6 +33,9 @@ export function Checkout({ id }: { id: string }) {
   const [conexion, setConexion] = useState<Conexion | null>(null)
   const [paso, setPaso] = useState<"libre" | "wallet" | "enviando">("libre")
   const [error, setError] = useState<string | null>(null)
+  const [emailBusy, setEmailBusy] = useState(false)
+  // Without Privy there is no email sign-in, so wallets are the only way.
+  const [showWallets, setShowWallets] = useState(!config.privyAppId)
   // Albedo no avisa si el cliente cierra su ventana. "Cancelar" cambia el turno
   // y una respuesta de un turno anterior se descarta.
   const turno = useRef(0)
@@ -177,7 +180,10 @@ export function Checkout({ id }: { id: string }) {
               </div>
             ) : (
               <div className="space-y-3">
-                {paso === "wallet" ? (
+                {config.privyAppId && paso === "libre" && !conexion && (
+                  <EmailPay charge={cobro} onUpdate={setCobro} onBusy={setEmailBusy} />
+                )}
+                {emailBusy ? null : paso === "wallet" ? (
                   <>
                     <p className="flex items-center justify-center gap-2 text-sm text-on-surface-variant" role="status">
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -189,7 +195,7 @@ export function Checkout({ id }: { id: string }) {
                   </>
                 ) : conexion ? (
                   <>
-                    <button onClick={pagar} className={boton}>
+                    <button onClick={pagar} className={payButton}>
                       {t.pay} {Number(cobro.amount).toFixed(2)} USDC
                     </button>
                     <button
@@ -199,11 +205,22 @@ export function Checkout({ id }: { id: string }) {
                       {conexion.wallet.name} · {shortenAddress(conexion.address)} · {t.change}
                     </button>
                   </>
+                ) : !showWallets ? (
+                  <button
+                    onClick={() => setShowWallets(true)}
+                    className="text-xs text-on-surface-variant hover:text-on-surface p-2"
+                  >
+                    {t.haveWallet}
+                  </button>
                 ) : wallets === null ? (
                   <Loader2 className="w-5 h-5 animate-spin text-electric-purple mx-auto" aria-label={t.loading} />
                 ) : (
                   wallets.map((w) => (
-                    <button key={w.id} onClick={() => conectar(w)} className={boton}>
+                    <button
+                      key={w.id}
+                      onClick={() => conectar(w)}
+                      className={config.privyAppId ? walletButton : payButton}
+                    >
                       {t.connect} {w.name}
                     </button>
                   ))

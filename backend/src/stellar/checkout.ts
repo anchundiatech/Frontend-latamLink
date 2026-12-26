@@ -1,3 +1,4 @@
+import type { FeeBumpTransaction, Transaction } from "@stellar/stellar-sdk";
 import type { StellarCharge, StellarMerchant, StellarPayment } from "../../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import { formatAmount } from "./amounts.js";
@@ -33,13 +34,15 @@ export function leerEnvios(cobro: StellarCharge): Envio[] {
   return guardados.map((e) => ({ ...e, amount: BigInt(e.amount) }));
 }
 
+export const amountOwed = (cobro: StellarCharge): bigint => cobro.amount - cobro.received;
+
 /** Without a split, everything that is still owed goes to the merchant. */
 const payouts = (cobro: StellarCharge): Envio[] =>
   cobro.splits
     ? leerEnvios(cobro)
-    : [{ label: "", address: cobro.address, amount: cobro.amount - cobro.received }];
+    : [{ label: "", address: cobro.address, amount: amountOwed(cobro) }];
 
-const pagoDe = (cobro: StellarCharge): PagoRepartido => ({
+export const paymentOf = (cobro: StellarCharge): PagoRepartido => ({
   envios: payouts(cobro),
   comision: cobro.splitFee,
   platform: platformKeypair().publicKey(),
@@ -71,7 +74,7 @@ type CobroConComercio = StellarCharge & {
   payments: StellarPayment[];
 };
 
-async function buscar(id: string): Promise<CobroConComercio> {
+export async function findCharge(id: string): Promise<CobroConComercio> {
   const cobro = await prisma.stellarCharge.findUnique({
     where: { id },
     include: { merchant: true, payments: { orderBy: { createdAt: "asc" } } },
@@ -88,7 +91,7 @@ function vista(cobro: CobroConComercio) {
     id: cobro.id,
     merchant: cobro.merchant.name,
     // After a partial payment, the page asks only for the rest.
-    amount: formatAmount(paid ? cobro.amount : cobro.amount - cobro.received),
+    amount: formatAmount(paid ? cobro.amount : amountOwed(cobro)),
     concept: cobro.concept,
     accounts: payouts(cobro).length,
     status: paid ? "PAID" : cobro.payTxHash ? "PROCESSING" : "PENDING",
@@ -137,13 +140,13 @@ export async function refreshCharge(cobro: StellarCharge): Promise<void> {
 }
 
 export async function getCheckout(id: string) {
-  const cobro = await buscar(id);
+  const cobro = await findCharge(id);
   if (cobro.status === "PAID") return vista(cobro);
   await refreshCharge(cobro);
-  return vista(await buscar(id));
+  return vista(await findCharge(id));
 }
 
-function exigirDisponible(cobro: StellarCharge, payer: string): void {
+export function requirePayable(cobro: StellarCharge, payer: string): void {
   if (payer === cobro.address) {
     throw new StellarError(422, "That account receives this charge. Pay with a different one.");
   }
@@ -156,8 +159,8 @@ function exigirDisponible(cobro: StellarCharge, payer: string): void {
 
 /** Arma el pago para la cuenta del cliente. No guarda nada: al volver firmado se verifica. */
 export async function buildCheckoutPayment(id: string, address: string) {
-  const cobro = await buscar(id);
-  exigirDisponible(cobro, address);
+  const cobro = await findCharge(id);
+  requirePayable(cobro, address);
 
   const cliente = await getAccount(address);
   if (!cliente || cliente.usdc === null) {
@@ -169,7 +172,7 @@ export async function buildCheckoutPayment(id: string, address: string) {
       `Insufficient balance: that account has ${formatAmount(cliente.usdc)} USDC`,
     );
   }
-  const tx = buildSplitPayment(cliente.account, pagoDe(cobro));
+  const tx = buildSplitPayment(cliente.account, paymentOf(cobro));
   return {
     xdr: tx.toXDR(),
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -178,7 +181,7 @@ export async function buildCheckoutPayment(id: string, address: string) {
 }
 
 export async function submitCheckout(id: string, signedXdr: string) {
-  const cobro = await buscar(id);
+  const cobro = await findCharge(id);
 
   let tx;
   try {
@@ -190,17 +193,30 @@ export async function submitCheckout(id: string, signedXdr: string) {
   // Reenviar el mismo pago no lo repite: se devuelve cómo va.
   if (cobro.payTxHash === txHash) return getCheckout(id);
 
-  exigirDisponible(cobro, tx.source);
-  if (tx.signatures.length === 0 || !esPagoRepartido(tx, pagoDe(cobro))) {
+  requirePayable(cobro, tx.source);
+  if (tx.signatures.length === 0 || !esPagoRepartido(tx, paymentOf(cobro))) {
     throw new StellarError(422, "The signed transaction does not match this charge");
   }
 
-  // Reserva el cobro antes de enviar: de dos pagos simultáneos pasa uno solo.
-  const reserva = {
-    payTxHash: txHash,
+  return settle(cobro, tx, {
     payer: tx.source,
-    payExpires: new Date(Number(tx.timeBounds!.maxTime) * 1000),
-  };
+    expires: new Date(Number(tx.timeBounds!.maxTime) * 1000),
+  });
+}
+
+/**
+ * Sends a verified payment and records it. A StellarError means the money did
+ * not move and the charge is still available, or was taken by another payment.
+ */
+export async function settle(
+  cobro: StellarCharge,
+  tx: Transaction | FeeBumpTransaction,
+  { payer, expires }: { payer: string; expires: Date },
+) {
+  const { id } = cobro;
+  const txHash = hashHex(tx);
+  // Reserva el cobro antes de enviar: de dos pagos simultáneos pasa uno solo.
+  const reserva = { payTxHash: txHash, payer, payExpires: expires };
   const { count } = await prisma.stellarCharge.updateMany({
     where: { id, status: { not: "PAID" }, received: cobro.received, payTxHash: null },
     data: reserva,
@@ -219,5 +235,5 @@ export async function submitCheckout(id: string, signedXdr: string) {
       throw new StellarError(422, mensajeDeRechazo(r.codigos));
     }
   }
-  return vista(await buscar(id));
+  return vista(await findCharge(id));
 }
