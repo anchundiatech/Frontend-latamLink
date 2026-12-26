@@ -26,7 +26,7 @@ export function POSActionButton({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`w-full max-w-xs bg-electric-purple hover:bg-electric-purple/90 hover:shadow-lg hover:shadow-electric-purple/20 disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none disabled:cursor-not-allowed text-white font-heading font-medium py-4 rounded-default transition-all duration-200 flex items-center justify-center gap-2 text-sm cursor-pointer ${className}`}
+      className={`w-full max-w-xs bg-electric-purple hover:bg-electric-purple/90 disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none disabled:cursor-not-allowed text-white font-heading font-medium py-4 rounded-default transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer ${className}`}
     >
       {loading ? (
         <>
