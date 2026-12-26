@@ -85,8 +85,11 @@ pnpm run e2e:stellar     # recorrido completo contra testnet
 | POST | `/stellar/charges` | Crea un cobro: `{amount, concept?}`; devuelve `uri` para el QR |
 | GET | `/stellar/charges/:id` | Estado del cobro, releyendo la red |
 | POST | `/stellar/payouts` | Arma un retiro: `{destination, amount, memo?}` |
-| GET/POST | `/stellar/splits` | Reparto automático: `{splits: [{label, address, percentage}]}`; vacío lo desactiva |
-| GET | `/stellar/checkout/:id` | Cobro con reparto, para el cliente (público) |
+| GET/POST | `/stellar/splits` | Reparto: `{splits: [{label, address, percentage}], mode?}`; vacío lo desactiva. `mode`: `MANUAL` (inicial) o `AUTOMATIC` (en el pago del cliente) |
+| GET | `/stellar/distributions` | Reparto manual: modo, pendiente e historial |
+| POST | `/stellar/distributions` | Arma un envío con todo lo pendiente; se firma y envía como un retiro |
+| POST | `/stellar/distributions/discard` | El comerciante se queda con lo pendiente |
+| GET | `/stellar/checkout/:id` | Página de cobro, para el cliente (público) |
 | POST | `/stellar/checkout/:id/transaction` | Arma el pago del cliente: `{address}` (público) |
 | POST | `/stellar/checkout/:id/submit` | Verifica y envía lo firmado: `{signedXdr}` (público) |
 | POST | `/stellar/intents/:id/submit` | Envía lo armado: `{signature}` |
