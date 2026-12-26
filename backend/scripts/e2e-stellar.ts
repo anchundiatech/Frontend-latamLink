@@ -174,7 +174,8 @@ try {
     undefined,
     [proveedor, ahorro],
   );
-  assert.equal((await ana("POST", "/splits", { splits: reparto })).status, 200);
+  const automatico = { splits: reparto, mode: "AUTOMATIC" };
+  assert.equal((await ana("POST", "/splits", automatico)).status, 200);
 
   const conReparto = (await ana("POST", "/charges", { amount: "1", concept: "Reparto" })).body;
   assert.equal(conReparto.uri, null);
@@ -187,7 +188,9 @@ try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return { status: res.status, body: (await res.json()) as any };
   };
-  assert.equal((await publico("GET", cobro.id)).status, 404);
+  const yaPagado = (await publico("GET", cobro.id)).body;
+  assert.deepEqual([yaPagado.status, yaPagado.accounts], ["PAID", 1]);
+  assert.ok(yaPagado.explorerUrl);
   const visto = (await publico("GET", conReparto.id)).body;
   assert.deepEqual([visto.status, visto.amount, visto.accounts], ["PENDING", "1.0000000", 3]);
   assert.ok(!JSON.stringify(visto).includes("Proveedor"));
@@ -240,6 +243,68 @@ try {
   assert.equal((await ana("POST", "/splits", { splits: [] })).body.length, 0);
   assert.ok((await ana("POST", "/charges", { amount: "1" })).body.uri);
   ok("sin reparto vuelve el QR estándar");
+
+  // ── Reparto manual: se cobra con el QR estándar y se reparte después ──
+  assert.equal((await ana("POST", "/splits", { splits: reparto, mode: "MANUAL" })).status, 200);
+  const vender = async (amount: string, porPagina = false) => {
+    const c = (await ana("POST", "/charges", { amount })).body;
+    const q = new URLSearchParams(c.uri.split("?")[1]);
+    if (porPagina) {
+      // Paga una parte con el QR y el resto en la página de cobro.
+      await pagar(q.get("destination")!, "0.1", q.get("memo")!);
+      const resto = (Number(amount) - 0.1).toFixed(7);
+      assert.equal((await publico("GET", c.id)).body.amount, resto);
+      const propia = { address: claveAna.publicKey() };
+      assert.equal((await publico("POST", `${c.id}/transaction`, propia)).status, 422);
+      const p = await publico("POST", `${c.id}/transaction`, { address: destino });
+      const firmado = firmar(p.body.xdr, cliente);
+      const envios = await Promise.all([1, 2].map(() => publico("POST", `${c.id}/submit`, firmado)));
+      assert.ok(envios.some((e) => e.body.status === "PAID"), JSON.stringify(envios));
+      const final = (await ana("GET", `/charges/${c.id}`)).body;
+      assert.deepEqual([final.received, final.payments.length], [`${Number(amount).toFixed(7)}`, 2]);
+      ok("un cobro sin reparto automático también se paga en la página, sin contarse dos veces");
+    } else await pagar(q.get("destination")!, amount, q.get("memo")!);
+    assert.equal((await ana("GET", `/charges/${c.id}`)).body.status, "PAID");
+  };
+  await vender("1");
+  // Cambiar el reparto no altera lo que ya se vendió.
+  assert.equal((await ana("POST", "/splits", { splits: [] })).status, 200);
+  const pendiente = async () => (await ana("GET", "/distributions")).body.pending;
+  assert.deepEqual([(await pendiente()).charges, (await pendiente()).total], [1, "0.4000000"]);
+  assert.equal((await ana("POST", "/splits", { splits: reparto })).status, 200);
+  await vender("0.5", true);
+  const porRepartir = await pendiente();
+  assert.deepEqual(
+    [porRepartir.charges, porRepartir.total, porRepartir.fee],
+    [2, "0.6000000", "0.0048000"],
+  );
+  const yo = (await ana("GET", "/me")).body;
+  assert.deepEqual([yo.balance, yo.available], ["2.2000000", "1.6000000"]);
+  assert.equal((await ana("POST", "/payouts", { destination: destino, amount: "1.7" })).status, 422);
+  ok("lo pendiente de repartir no se puede retirar");
+
+  const viejo = (await ana("POST", "/distributions")).body;
+  const [d1, d2] = await Promise.all([ana("POST", "/distributions"), ana("POST", "/distributions")]);
+  const firmarReparto = (d: typeof viejo) =>
+    ana("POST", `/intents/${d.id}/submit`, firma(claveAna, d.hashToSign));
+  assert.equal((await firmarReparto(viejo)).body.status, "FAILED");
+  const enviados = [];
+  for (const d of [d1, d2]) if (d.status === 201) enviados.push((await firmarReparto(d.body)).body);
+  assert.equal(enviados.filter((e) => e.status === "CONFIRMED").length, 1, JSON.stringify(enviados));
+  assert.deepEqual(
+    [await saldoDe(claveAna), await saldoDe(proveedor), await saldoDe(ahorro)],
+    ["1.6000000", "0.7440000", "0.2480000"],
+  );
+  const hecho = (await ana("GET", "/distributions")).body;
+  assert.deepEqual([hecho.pending.charges, hecho.history.length], [0, 1]);
+  assert.equal((await ana("POST", "/distributions")).status, 409);
+  ok("reparte dos ventas con una sola firma y una sola vez", hecho.history[0].explorerUrl);
+
+  await vender("0.2");
+  assert.equal((await ana("POST", "/distributions")).status, 201);
+  assert.equal((await ana("POST", "/distributions/discard")).body.pending.charges, 0);
+  assert.equal((await ana("GET", "/me")).body.available, "1.8000000");
+  ok("el comerciante puede quedarse con lo pendiente");
   console.log("\nTODO OK");
 } finally {
   server.close();
