@@ -44,7 +44,8 @@ const payouts = (cobro: StellarCharge): Envio[] =>
 
 export const paymentOf = (cobro: StellarCharge): PagoRepartido => ({
   envios: payouts(cobro),
-  comision: cobro.splitFee,
+  // With a manual split the merchant pays the fee later, not the customer.
+  comision: cobro.splits ? cobro.splitFee : 0n,
   platform: platformKeypair().publicKey(),
   memo: cobro.memo,
 });
