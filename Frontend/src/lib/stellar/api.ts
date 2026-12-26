@@ -28,8 +28,6 @@ export interface StellarCharge {
   status: "PENDING" | "UNDERPAID" | "PAID"
   amount: string
   received: string
-  /** Contenido del QR estándar. Null si hay reparto: se paga en /pay/:id. */
-  uri: string | null
   splits: { label: string; amount: string }[] | null
   /** Comisión de la plataforma incluida en el reparto. */
   fee: string

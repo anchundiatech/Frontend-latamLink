@@ -187,7 +187,9 @@ try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return { status: res.status, body: (await res.json()) as any };
   };
-  assert.equal((await publico("GET", cobro.id)).status, 404);
+  const alreadyPaid = (await publico("GET", cobro.id)).body;
+  assert.deepEqual([alreadyPaid.status, alreadyPaid.amount], ["PAID", "2.0000000"]);
+  assert.equal((await publico("GET", "missing")).status, 404);
   const visto = (await publico("GET", conReparto.id)).body;
   assert.deepEqual([visto.status, visto.amount, visto.accounts], ["PENDING", "1.0000000", 3]);
   assert.ok(!JSON.stringify(visto).includes("Proveedor"));
@@ -238,8 +240,30 @@ try {
   ok("de dos pagos simultáneos entra uno solo");
   assert.equal((await enviarPago(firmar(segunda.body.xdr, cliente))).status, 409);
   assert.equal((await ana("POST", "/splits", { splits: [] })).body.length, 0);
-  assert.ok((await ana("POST", "/charges", { amount: "1" })).body.uri);
-  ok("sin reparto vuelve el QR estándar");
+
+  // ── Payment page without a split, after a partial payment from a wallet ──
+  const direct = (await ana("POST", "/charges", { amount: "0.3" })).body;
+  assert.ok(direct.uri);
+  await pagar(direct.address, "0.1", direct.memo);
+  const rest = (await publico("GET", direct.id)).body;
+  assert.deepEqual([rest.status, rest.amount, rest.accounts], ["PENDING", "0.2000000", 1]);
+  assert.equal(
+    (await publico("POST", `${direct.id}/transaction`, { address: claveAna.publicKey() })).status,
+    422,
+  );
+  const built = await publico("POST", `${direct.id}/transaction`, { address: destino });
+  assert.equal(built.status, 200, JSON.stringify(built.body));
+  const signed = firmar(built.body.xdr, cliente);
+  assert.equal((await publico("POST", `${direct.id}/submit`, signed)).status, 200);
+  assert.equal((await publico("POST", `${direct.id}/submit`, signed)).status, 200);
+  const [d1, d2] = await Promise.all([
+    ana("GET", `/charges/${direct.id}`),
+    publico("GET", direct.id),
+  ]);
+  assert.deepEqual([d1.body.status, d1.body.received], ["PAID", "0.3000000"]);
+  assert.equal(d1.body.payments.length, 2);
+  assert.equal(d2.body.status, "PAID");
+  ok("without a split, the page collects the rest and counts it once", d2.body.explorerUrl);
   console.log("\nTODO OK");
 } finally {
   server.close();

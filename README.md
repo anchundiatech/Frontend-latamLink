@@ -24,8 +24,8 @@ to buy and no wallet to install.
 
 1. **Sign up.** The merchant's Stellar account is created behind the scenes.
    The platform sponsors its reserves, so it starts at 0 XLM.
-2. **Charge.** The merchant types an amount and shows a QR. Any wallet that
-   supports [SEP-7](https://stellar.org/protocol/sep-7) can pay it.
+2. **Charge.** The merchant types an amount and shows a QR. The customer opens it
+   with the phone camera and pays from the browser.
 3. **Split.** If the merchant set up *Split Routing*, one payment reaches
    several accounts at once: the shop, a supplier, savings. All of them get paid
    or none does, with no smart contract.
@@ -121,8 +121,10 @@ sequenceDiagram
     S-->>M: Paid, with the split
 ```
 
-Without a split the QR is a plain SEP-7 payment: the customer pays the merchant
-directly and the service finds it on the network by its memo.
+The QR is a web link, so the phone camera can open it. A charge without a split
+works the same way, with a single payment. The API also returns a
+[SEP-7](https://stellar.org/protocol/sep-7) link for those charges: a payment made
+that way is found on the network by its memo.
 
 | What we use | Why |
 |---|---|
@@ -130,7 +132,7 @@ directly and the service finds it on the network by its memo.
 | Fee-bump transactions | The platform pays the network fee on withdrawals |
 | Multi-operation transactions | Atomic split without a contract |
 | Memos and Horizon | Match each payment to its sale |
-| SEP-7, Freighter, Albedo | Customers pay with the wallet they already have |
+| Freighter, Albedo | Customers sign from the browser, on desktop or phone |
 | Privy | Merchants sign in with email; Privy holds the key |
 
 **Safety rules**

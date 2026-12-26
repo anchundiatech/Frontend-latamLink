@@ -22,8 +22,8 @@ interface Conexion {
 }
 
 /**
- * Página donde el cliente paga un cobro con reparto. Firma una sola vez; el
- * servidor comprueba que lo firmado sea exactamente el reparto y lo envía.
+ * The page every QR opens. The customer signs once; the server checks that the
+ * signed transaction is exactly the expected payment and sends it.
  */
 export function Checkout({ id }: { id: string }) {
   const { t: textos } = useLanguage()
