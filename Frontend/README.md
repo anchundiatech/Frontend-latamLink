@@ -52,7 +52,7 @@ del repo). Ver `.env.example` para la lista completa comentada.
 |---|---|---|
 | `NEXT_PUBLIC_CLUSTER`, `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_PROGRAM_ID` | Cliente | Red de Solana y RPC. Públicas por definición. |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | Cliente | App de Privy (login + wallet embebida). |
-| `NEXT_PUBLIC_ADMIN_EMAILS` | Cliente | Solo oculta/muestra el panel admin en la UI — **no** es control de acceso real. |
+| `NEXT_PUBLIC_ADMIN_EMAILS` | Cliente | Correos con acceso al panel admin. Oculta la UI y además el servidor la exige contra la sesión de Privy. |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cliente | Waitlist de la landing. |
 | `RELAYER_URL`, `RELAYER_ADMIN_API_KEY` | Servidor | Hablan con `latamlink-relayer`. La API key debe coincidir con `ADMIN_API_KEY` del backend. |
 | `CATALOG_API_URL`, `API_KEY`, `RELAYER_API_KEY` | Servidor | Hablan con `latamlink-catalog-api`. `API_KEY` debe coincidir con la del backend; `RELAYER_API_KEY` solo hace falta si esta app registrara pagos directamente (normalmente no). |
@@ -113,6 +113,7 @@ y `useCuentaDePago`, nunca `usePrivy()`. Detalle en
 
 | Hook | Para qué |
 |---|---|
+| `useFetchConSesion` | Llama a las rutas `/api` con el token de identidad de Privy. Requiere activar "Return user data in an identity token" en su panel. |
 | `useCreateMerchant` | Alta de comercio: llama a `POST /api/merchants`, que crea on-chain vía el relayer y guarda en Postgres vía el catálogo. |
 | `useUpdateMerchantConfig` | Edita reparto/comisiones de un comercio existente (firma la plataforma, el comerciante nunca firma). |
 | `useSolanaPay` | Genera el QR de cobro (`encodeURL` de `@solana/pay`, transfer request) y observa la referencia hasta que el pago confirma en cadena. |

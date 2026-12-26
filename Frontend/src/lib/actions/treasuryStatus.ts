@@ -1,6 +1,7 @@
 "use server"
 
 import { Connection, Keypair } from "@solana/web3.js"
+import { verificarSesion } from "@/lib/api/session"
 
 // Coste aproximado de un alta on-chain (renta de las tres cuentas).
 const ONBOARDING_LAMPORTS = 10_000_000
@@ -14,7 +15,11 @@ export type TreasuryStatus = {
 // La clave nunca sale del servidor: solo se devuelven la dirección derivada y
 // el saldo. Desde que el alta la hace el relayer con la wallet de la
 // plataforma, esto sirve como panel de control del saldo que la financia.
-export async function getTreasuryStatus(): Promise<TreasuryStatus> {
+export async function getTreasuryStatus(idToken: string | null): Promise<TreasuryStatus> {
+  // Una server action es un endpoint público: ocultar la pantalla no alcanza.
+  const sesion = await verificarSesion(idToken).catch(() => null)
+  if (!sesion?.esAdmin) return null
+
   const secret = process.env.TREASURY_SECRET_KEY
   if (!secret) return null
 

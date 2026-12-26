@@ -1,5 +1,6 @@
 "use client"
 
+import { esStellar } from "@/lib/config"
 import { Calendar, Filter } from "lucide-react"
 
 export function TransactionFilters() {
@@ -19,7 +20,7 @@ export function TransactionFilters() {
         <select className="bg-transparent text-xs text-on-surface font-heading focus:outline-none cursor-pointer">
           <option>All tokens</option>
           <option>USDC</option>
-          <option>SOL</option>
+          {!esStellar && <option>SOL</option>}
         </select>
       </div>
       <div className="flex items-center gap-2 glass rounded-lg px-3 py-2">

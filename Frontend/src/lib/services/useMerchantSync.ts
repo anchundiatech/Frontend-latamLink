@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useCuentaDePago } from "@/lib/wallet/useCuentaDePago"
+import { useFetchConSesion } from "./useFetchConSesion"
 import { esStellar } from "@/lib/config"
 import { useStellarMerchantSync } from "@/lib/stellar/useStellarMerchant"
 
@@ -51,6 +52,7 @@ const TOKEN_DECIMALS = 6
  */
 function useSolanaMerchantSync() {
   const walletAddress = useCuentaDePago()
+  const fetchConSesion = useFetchConSesion()
   const setMerchant = useMerchantStore((s) => s.setMerchant)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +64,7 @@ function useSolanaMerchantSync() {
     setError(null)
 
     try {
-      const res = await fetch(`/api/merchants?owner=${walletAddress}`)
+      const res = await fetchConSesion(`/api/merchants?owner=${walletAddress}`)
 
       if (res.status === 404) {
         // Todavía no dio de alta su comercio: no es un error.
@@ -118,7 +120,7 @@ function useSolanaMerchantSync() {
     } finally {
       setLoading(false)
     }
-  }, [walletAddress, setMerchant])
+  }, [walletAddress, setMerchant, fetchConSesion])
 
   useEffect(() => {
     void sync()
