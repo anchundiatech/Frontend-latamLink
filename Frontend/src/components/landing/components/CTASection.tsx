@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { motion } from "framer-motion"
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
 
 type Status = "idle" | "loading" | "success" | "error"
@@ -60,35 +59,23 @@ export function CTASection() {
   }
 
   return (
-    <section id="contacto" className="bg-surface dark:bg-surface-dim border-t border-border py-24 text-center px-8 relative">
-      <div className="max-w-4xl mx-auto">
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="font-heading text-4xl sm:text-5xl tracking-tight text-text-primary mb-4 max-w-xl mx-auto leading-tight"
+    <section id="contacto" className="bg-surface-dim border-t border-border py-20 lg:py-28 px-4 sm:px-8 scroll-mt-16">
+      <div className="max-w-6xl mx-auto">
+        <h2
+          className="font-display text-4xl sm:text-5xl leading-[1.08] tracking-[-0.02em] mb-4"
         >
           {t.cta.title}
-        </motion.h2>
+        </h2>
 
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="text-text-secondary text-base max-w-md mx-auto mb-10 font-light"
+        <p
+          className="text-text-secondary max-w-md mb-8"
         >
           {t.cta.subtitle}
-        </motion.p>
+        </p>
 
-        <motion.form
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+        <form
           onSubmit={handleSubmit}
-          className="flex flex-col sm:flex-row gap-3 justify-center items-stretch max-w-md mx-auto"
+          className="flex flex-col sm:flex-row gap-3 items-stretch max-w-lg"
         >
           <input
             type="email"
@@ -96,7 +83,8 @@ export function CTASection() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={status === "loading" || status === "success"}
             placeholder={t.cta.placeholder}
-            className={`w-full px-5 py-3 rounded-xl border bg-white dark:bg-surface text-text-primary outline-none transition-all duration-200 ${
+            aria-label={t.cta.placeholder}
+            className={`w-full px-4 h-12 rounded-default border bg-surface text-text-primary transition-colors ${
               status === "error"
                 ? "border-error focus:border-error"
                 : "border-border focus:border-primary"
@@ -105,10 +93,10 @@ export function CTASection() {
           <button
             type="submit"
             disabled={status === "loading" || status === "success"}
-            className={`w-full sm:w-auto whitespace-nowrap px-6 py-3 rounded-xl font-medium tracking-wide transition-all shadow-sm ${
+            className={`w-full sm:w-auto whitespace-nowrap px-5 h-12 rounded-default font-medium transition-colors ${
               status === "success"
-                ? "bg-success text-white border border-success cursor-default"
-                : "bg-obsidian hover:bg-obsidian/90 dark:bg-surface-bright dark:hover:bg-surface-bright/80 text-white dark:text-text-primary border border-border cursor-pointer"
+                ? "bg-surface text-success border border-border cursor-default"
+                : "bg-primary text-white hover:bg-primary/90 cursor-pointer"
             }`}
           >
             {status === "loading" ? (
@@ -125,16 +113,14 @@ export function CTASection() {
               t.cta.button
             )}
           </button>
-        </motion.form>
+        </form>
 
         {message && (
-          <motion.p
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
+          <p
             className="text-sm text-error mt-4"
           >
             {message}
-          </motion.p>
+          </p>
         )}
       </div>
     </section>
