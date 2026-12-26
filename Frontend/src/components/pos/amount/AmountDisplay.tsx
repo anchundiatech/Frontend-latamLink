@@ -15,17 +15,18 @@ export function AmountDisplay({ amount, minAmount = 0, size = "default" }: Amoun
 
   return (
     <div className="text-center">
-      <p className="text-xs text-on-surface-variant font-heading uppercase tracking-wider mb-2">
-        Enter Amount
+      <p className="text-xs text-on-surface-variant font-heading mb-2">
+        Amount
       </p>
       <motion.div
         key={displayAmount}
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0.6 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.12 }}
         className={
           size === "large"
-            ? "text-7xl sm:text-8xl font-heading font-semibold text-on-surface tracking-tight"
-            : "text-5xl sm:text-6xl font-heading font-semibold text-on-surface tracking-tight"
+            ? "text-7xl sm:text-8xl font-medium text-on-surface tracking-tight"
+            : "text-5xl sm:text-6xl font-medium text-on-surface tracking-tight"
         }
       >
         <span className="text-on-surface-variant">$</span>
