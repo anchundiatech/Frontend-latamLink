@@ -164,8 +164,8 @@ commit from that stage is `6a3343e` (September 2, 2026).
 ### Current limits
 
 - Testnet only.
-- The merchant screens have been tested end to end with a simulated Privy session.
-  Signing with a live Privy account is still to be tested.
+- Paying with an email has been tested with a live Privy account. The merchant screens
+  have been tested end to end with a simulated Privy session.
 - Payments with Freighter are built but have only been tested with Albedo.
 - A customer who pays with their own wallet also pays the network fee. With an email, the
   platform pays it.
