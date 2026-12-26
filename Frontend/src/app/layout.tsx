@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Fraunces, DM_Sans } from "next/font/google"
+import { Fraunces, DM_Sans, Geist_Mono } from "next/font/google"
 import Script from "next/script"
 
 import { PrivyProvider } from "@/lib/wallet/PrivyProvider"
@@ -14,16 +14,21 @@ import "./globals.css"
 
 export const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-heading",
+  variable: "--font-fraunces",
 })
 
 export const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-body",
+  variable: "--font-dm-sans",
+})
+
+export const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
 })
 
 export const metadata: Metadata = {
-  title: "LatamLink Pay — Accept Stablecoin Payments in Minutes",
+  title: "LatamLink Pay - Accept Stablecoin Payments in Minutes",
   description: `LatamLink Pay helps small businesses accept ${esStellar ? "USDC on Stellar" : "USDC, USDT, and SOL"} with instant settlement and no technical setup.`,
 
   icons: {
@@ -33,7 +38,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0F111A",
+  themeColor: "#141415",
 }
 
 export default function RootLayout({
@@ -47,7 +52,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${fraunces.variable} ${dmSans.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${dmSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <Script
@@ -100,7 +105,7 @@ export default function RootLayout({
             richColors
             toastOptions={{
               className:
-                "bg-surface border border-border text-text-primary backdrop-blur-xl",
+                "bg-surface border border-border text-text-primary",
             }}
           />
 
