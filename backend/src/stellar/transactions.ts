@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
   Account,
+  Asset,
   BASE_FEE,
   type FeeBumpTransaction,
   type Keypair,
@@ -95,12 +96,16 @@ export interface PagoRepartido {
   memo: string;
 }
 
-function conReparto(tx: TransactionBuilder, pago: PagoRepartido): TransactionBuilder {
+function conReparto(
+  tx: TransactionBuilder,
+  pago: PagoRepartido,
+  source?: string,
+): TransactionBuilder {
   const envios = [...pago.envios, { address: pago.platform, amount: pago.comision }];
   for (const { address, amount } of envios) {
     if (amount === 0n) continue;
     tx.addOperation(
-      Operation.payment({ destination: address, asset: USDC, amount: formatAmount(amount) }),
+      Operation.payment({ destination: address, asset: USDC, amount: formatAmount(amount), source }),
     );
   }
   return tx.addMemo(Memo.text(pago.memo));
@@ -109,6 +114,55 @@ function conReparto(tx: TransactionBuilder, pago: PagoRepartido): TransactionBui
 /** Pago del cliente: un envío por destino, todos en la misma transacción. */
 export function buildSplitPayment(cliente: Account, pago: PagoRepartido): Transaction {
   return conReparto(builder(cliente, BASE_FEE), pago).setTimeout(CHECKOUT_TIMEOUT_S).build();
+}
+
+/** Payment signed with an email account. The platform pays the network fee. */
+export function buildCustomerPayment(customer: Account, pago: PagoRepartido): Transaction {
+  return conReparto(builder(customer, BASE_FEE), pago).setTimeout(TX_TIMEOUT_S).build();
+}
+
+// Test USDC is bought with test XLM when the platform has none left. The limit
+// only protects the platform from a broken price.
+const MAX_XLM_FOR_TEST_BALANCE = "200";
+
+/**
+ * First payment of a customer who has nothing yet. One transaction opens the
+ * account, adds the test balance and pays, so they sign once and it either all
+ * happens or none of it does. Needs both signatures.
+ */
+export function buildFirstPayment(
+  platform: Account,
+  customer: string,
+  pago: PagoRepartido,
+  opts: {
+    createAccount: boolean;
+    addTrustline: boolean;
+    testBalance: bigint;
+    buyTestBalance: boolean;
+  },
+): Transaction {
+  const tx = builder(platform, MAX_FEE);
+  if (opts.addTrustline) {
+    tx.addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: customer }));
+    if (opts.createAccount) {
+      tx.addOperation(Operation.createAccount({ destination: customer, startingBalance: "0" }));
+    }
+    tx.addOperation(Operation.changeTrust({ asset: USDC, source: customer }));
+    tx.addOperation(Operation.endSponsoringFutureReserves({ source: customer }));
+  }
+  const amount = formatAmount(opts.testBalance);
+  tx.addOperation(
+    opts.buyTestBalance
+      ? Operation.pathPaymentStrictReceive({
+          sendAsset: Asset.native(),
+          sendMax: MAX_XLM_FOR_TEST_BALANCE,
+          destination: customer,
+          destAsset: USDC,
+          destAmount: amount,
+        })
+      : Operation.payment({ destination: customer, asset: USDC, amount }),
+  );
+  return conReparto(tx, pago, customer).setTimeout(TX_TIMEOUT_S).build();
 }
 
 /**

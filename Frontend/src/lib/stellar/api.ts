@@ -28,8 +28,6 @@ export interface StellarCharge {
   status: "PENDING" | "UNDERPAID" | "PAID"
   amount: string
   received: string
-  /** Contenido del QR estándar. Null si hay reparto: se paga en /pay/:id. */
-  uri: string | null
   splits: { label: string; amount: string }[] | null
   /** Comisión de la plataforma incluida en el reparto. */
   fee: string
@@ -122,4 +120,18 @@ export const checkoutApi = {
     pedir<PagoArmado>(`/checkout/${encodeURIComponent(id)}/transaction`, { address }),
   enviar: (id: string, signedXdr: string) =>
     pedir<Checkout>(`/checkout/${encodeURIComponent(id)}/submit`, { signedXdr }),
+}
+
+/** Paying with an email: the customer signs in, and the server builds the payment. */
+export const emailPayApi = {
+  start: (id: string, address: string) =>
+    llamar<{ id: string; hashToSign: `0x${string}`; expiresAt: string }>(
+      `/checkout/${encodeURIComponent(id)}/email-payment`,
+      { address }
+    ),
+  submit: (id: string, paymentId: string, signature: string) =>
+    llamar<Checkout>(
+      `/checkout/${encodeURIComponent(id)}/email-payment/${encodeURIComponent(paymentId)}/submit`,
+      { signature }
+    ),
 }

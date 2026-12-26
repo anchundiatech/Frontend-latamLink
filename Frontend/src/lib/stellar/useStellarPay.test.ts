@@ -11,7 +11,6 @@ const cobro = (extra: object) => ({
   status: "PENDING",
   amount: "2.0000000",
   received: "0.0000000",
-  uri: "web+stellar:pay?amount=2",
   payments: [],
   ...extra,
 })
@@ -46,12 +45,12 @@ describe("useStellarPay", () => {
     const result = await cobrando()
     expect(api.crearCobro).toHaveBeenCalledWith("2.00", "Café")
     api.cobro.mockResolvedValue(
-      cobro({ status: "UNDERPAID", received: "0.5000000", uri: "web+stellar:pay?amount=1.5" })
+      cobro({ status: "UNDERPAID", received: "0.5000000" })
     )
     await avanzar(6 * 60_000)
     expect(result.current.paymentStatus).toBe("pending")
     expect(result.current.missingAmount).toBe(1.5)
-    expect(result.current.paymentUrl).toBe("web+stellar:pay?amount=1.5")
+    expect(result.current.paymentUrl).toBe(`${window.location.origin}/pay/c1`)
 
     api.cobro.mockResolvedValue(
       cobro({ status: "PAID", received: "2.0000000", payments: [{ explorerUrl: "https://x/tx" }] })
@@ -62,9 +61,9 @@ describe("useStellarPay", () => {
     expect(result.current.explorerUrl).toBe("https://x/tx")
   })
 
-  it("con reparto, el QR lleva a la página de cobro", async () => {
+  it("shows how the charge is split, including the fee", async () => {
     api.crearCobro.mockResolvedValue(
-      cobro({ uri: null, splits: [{ label: "Negocio", amount: "1.9900000" }], fee: "0.0100000" })
+      cobro({ splits: [{ label: "Negocio", amount: "1.9900000" }], fee: "0.0100000" })
     )
     const { result } = renderHook(() => useStellarPay())
     await act(async () => void (await result.current.generateUrl(2, "usdc")))

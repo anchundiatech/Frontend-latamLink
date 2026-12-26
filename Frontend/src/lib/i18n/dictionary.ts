@@ -151,6 +151,9 @@ const en = {
   checkout: {
     loading: "Loading",
     payTo: "Pay to",
+    payWithEmail: "Pay with email",
+    emailHint: "We'll send you a code. Nothing to install.",
+    haveWallet: "I already have a wallet",
     connect: "Pay with",
     pay: "Pay",
     change: "change",
@@ -194,13 +197,13 @@ const es: typeof en = {
     buy: "necesitas comprar",
   },
   
-  //socialProof: {
-    //label: "Respaldados por",
-    //accelerator: "Aceleradora The Bridge",
-    //incubator: "Waylearn x Solana Latam Lab",
-    //stack: "Construido en",
-    //techs: ["Dev3Pack", "Solana"],
-  //},
+  socialProof: {
+    label: "Respaldados por",
+    accelerator: "Aceleradora The Bridge",
+    incubator: "Waylearn x Solana Latam Lab",
+    stack: "Construido en",
+    techs: ["Dev3Pack", "Solana"],
+  },
 
   manifesto: {
     badge: "Nuestra creencia",
@@ -317,6 +320,9 @@ const es: typeof en = {
   checkout: {
     loading: "Cargando",
     payTo: "Pagar a",
+    payWithEmail: "Pagar con tu correo",
+    emailHint: "Te enviamos un código. No tienes que instalar nada.",
+    haveWallet: "Ya tengo una wallet",
     connect: "Pagar con",
     pay: "Pagar",
     change: "cambiar",

@@ -82,7 +82,7 @@ describe("useStellarWallet", () => {
   it("si no puede comprobar qué cuentas hay, no crea ninguna", async () => {
     m.refreshUser.mockRejectedValue(new Error("sin red"))
     const { result } = renderHook(() => useStellarWallet())
-    await expect(result.current.asegurarCuenta()).rejects.toThrow("Probá de nuevo")
+    await expect(result.current.asegurarCuenta()).rejects.toThrow("Please try again")
     expect(m.createWallet).not.toHaveBeenCalled()
   })
 
@@ -97,13 +97,13 @@ describe("useStellarWallet", () => {
     m.sesion = { linkedAccounts: [cuenta("G1")] }
     m.firmar.mockRejectedValue(new Error("MFA canceled"))
     const { result } = renderHook(() => useStellarWallet())
-    await expect(result.current.firmarHash("G1", "0xabc")).rejects.toThrow("No se envió nada")
+    await expect(result.current.firmarHash("G1", "0xabc")).rejects.toThrow("Nothing was sent")
   })
 
   it("si la cuenta nunca aparece en la sesión, no espera para siempre", async () => {
     vi.useFakeTimers()
     const { result } = renderHook(() => useStellarWallet())
-    const firma = expect(result.current.firmarHash("GAJENA", "0xabc")).rejects.toThrow("sesión")
+    const firma = expect(result.current.firmarHash("GAJENA", "0xabc")).rejects.toThrow("not in this session")
     await act(() => vi.advanceTimersByTimeAsync(11_000))
     await firma
     expect(m.firmar).not.toHaveBeenCalled()

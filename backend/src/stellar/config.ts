@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Asset, Horizon, Keypair, Networks } from "@stellar/stellar-sdk";
 import { KEYS_DIR } from "../config.js";
+import { parseAmount } from "./amounts.js";
 
 function enteroDeEntorno(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -52,16 +53,34 @@ if (PLATFORM_FEE_BPS >= 10_000) {
 export const DAILY_ACTIVATIONS_CAP = enteroDeEntorno("STELLAR_DAILY_ACTIVATIONS_CAP", 50);
 export const DAILY_PAYOUTS_PER_MERCHANT = enteroDeEntorno("STELLAR_DAILY_PAYOUTS_PER_MERCHANT", 20);
 
+// Test USDC a customer who pays with an email receives the first time, so they
+// can try it without a faucet. "0" turns it off. Testnet only, like the service.
+const testBalance = process.env.STELLAR_TEST_BALANCE || "5";
+export const TEST_BALANCE = testBalance === "0" ? 0n : parseAmount(testBalance);
+export const DAILY_TEST_BALANCES_CAP = enteroDeEntorno("STELLAR_DAILY_TEST_BALANCES_CAP", 100);
+
 export const horizon = new Horizon.Server(HORIZON_URL);
 
-let cachedPlatform: Keypair | null = null;
 /** Cuenta que patrocina activaciones, paga la red y recibe las comisiones. */
+let cachedPlatform: Keypair | null = null;
+
 export function platformKeypair(): Keypair {
   if (!cachedPlatform) {
-    const secret =
-      process.env.STELLAR_PLATFORM_SECRET ||
-      readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
-    cachedPlatform = Keypair.fromSecret(secret.trim());
+    
+    const envSecret = process.env.STELLAR_PLATFORM_SECRET;
+
+    let secret: string;
+
+    if (envSecret) {
+      secret = envSecret;
+    }else if (process.env.RENDER) {
+throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production")
+    }else {
+      secret = readFileSync(join(KEYS_DIR, "stellar-platform-secret.txt"),
+      "utf8",
+    ).trim();
+    }
+    cachedPlatform = Keypair.fromSecret(secret);
   }
   return cachedPlatform;
 }
