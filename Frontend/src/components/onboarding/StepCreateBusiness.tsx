@@ -61,16 +61,16 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
     return (
       <div className="glass-strong rounded-xl p-8 text-center space-y-6">
         <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", stiffness: 200 }}
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mx-auto"
         >
           <CheckCircle className="w-10 h-10 text-success" />
         </motion.div>
         <div>
           <h2 className="text-headline-lg font-heading text-on-surface mb-2">
-            Account Created!
+            Account created
           </h2>
           <p className="text-sm text-on-surface-variant">
             Welcome, {form.name}. Your payment terminal is ready.
@@ -82,17 +82,9 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
 
   return (
     <div className="glass-strong rounded-xl p-8 space-y-6">
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 200 }}
-        className="w-16 h-16 rounded-xl bg-electric-teal/10 flex items-center justify-center mx-auto"
-      >
-        <Building2 className="w-8 h-8 text-electric-teal" />
-      </motion.div>
       <div className="text-center">
         <h2 className="text-headline-lg font-heading text-on-surface mb-2">
-          Create Your Business Account
+          Create your business account
         </h2>
         <p className="text-sm text-on-surface-variant">
           Set up your merchant profile. Your payment terminal will be ready in seconds.
@@ -101,15 +93,15 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <label className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider">
-            Business Name
+          <label className="text-xs font-heading font-medium text-on-surface-variant">
+            Business name
           </label>
           <div className="relative">
             <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant" />
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full bg-surface-container-low border border-white/10 rounded-default pl-10 pr-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-all disabled:opacity-60"
+              className="w-full bg-surface-container-low border border-border rounded-default pl-10 pr-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-colors disabled:opacity-60"
               placeholder="My Store"
               required
             />
@@ -117,8 +109,8 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
           {errors.name && <p className="text-xs text-error">{errors.name}</p>}
         </div>
         <div className="space-y-2">
-          <label className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider">
-            Email Address
+          <label className="text-xs font-heading font-medium text-on-surface-variant">
+            Email address
           </label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant" />
@@ -126,7 +118,7 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full bg-surface-container-low border border-white/10 rounded-default pl-10 pr-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-all disabled:opacity-60"
+              className="w-full bg-surface-container-low border border-border rounded-default pl-10 pr-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-colors disabled:opacity-60"
               placeholder="merchant@tutienda.com"
               required
             />
@@ -134,7 +126,7 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
           {errors.email && <p className="text-xs text-error">{errors.email}</p>}
         </div>
         <div className="space-y-2">
-          <label className="text-xs font-heading font-medium text-on-surface-variant uppercase tracking-wider">
+          <label className="text-xs font-heading font-medium text-on-surface-variant">
             Country
           </label>
           <div className="relative">
@@ -142,7 +134,7 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
             <select
               value={form.country}
               onChange={(e) => setForm({ ...form, country: e.target.value })}
-              className="w-full bg-surface-container-low border border-white/10 rounded-default pl-10 pr-4 py-3 text-sm text-on-surface focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-all appearance-none cursor-pointer disabled:opacity-60"
+              className="w-full bg-surface-container-low border border-border rounded-default pl-10 pr-4 py-3 text-sm text-on-surface focus:outline-none focus:border-electric-teal/50 focus:ring-1 focus:ring-electric-teal/20 transition-colors appearance-none cursor-pointer disabled:opacity-60"
             >
               {["Argentina", "Bolivia", "Brazil", "Chile", "Colombia", "Costa Rica", "Ecuador", "El Salvador", "Guatemala", "Honduras", "Mexico", "Nicaragua", "Panama", "Paraguay", "Peru", "Uruguay", "Venezuela"].map((c) => (
                 <option key={c} value={c} className="bg-surface-container">{c}</option>
@@ -154,7 +146,7 @@ export function StepCreateBusiness({ onNext }: { onNext: () => void }) {
         <button
           type="submit"
           disabled={status !== "idle" || !walletReady}
-          className="w-full flex items-center justify-center gap-2 bg-electric-teal hover:bg-electric-teal/90 disabled:opacity-50 disabled:cursor-not-allowed text-on-secondary font-heading font-medium px-6 py-3 rounded-default transition-all duration-200 text-sm mt-2"
+          className="w-full flex items-center justify-center gap-2 bg-electric-teal hover:bg-electric-teal/90 disabled:opacity-50 disabled:cursor-not-allowed text-on-secondary font-heading font-medium px-6 py-3 rounded-default transition-colors text-sm mt-2"
         >
           {!walletReady ? (
             <>

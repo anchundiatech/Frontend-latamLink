@@ -30,7 +30,7 @@ export function TreasurySettings() {
         {destinations.map((dest) => (
           <div
             key={dest.id}
-            className="flex items-center justify-between p-3 rounded-lg bg-white/2"
+            className="flex items-center justify-between p-3 rounded-lg bg-surface-container-low"
           >
             <div>
               <p className="text-sm text-on-surface">{dest.label}</p>
@@ -58,7 +58,7 @@ export function TreasurySettings() {
         open={pendingRemoval !== null}
         onOpenChange={(open) => !open && setPendingRemoval(null)}
         title={`Remove ${pendingRemoval?.label ?? "this account"}?`}
-        description="This account will stop receiving its share of future payments. This can't be undone from here — you'll need to add it again if you change your mind."
+        description="This account will stop receiving its share of future payments. This can't be undone from here - you'll need to add it again if you change your mind."
         confirmLabel="Remove account"
         onConfirm={confirmRemoval}
       />

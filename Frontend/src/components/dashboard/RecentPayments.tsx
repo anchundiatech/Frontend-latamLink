@@ -15,14 +15,14 @@ export function RecentPayments() {
   if (!recent.length && !loading) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="glass rounded-lg p-4 sm:p-6"
+        className="glass rounded-xl p-4 sm:p-6"
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-heading font-medium text-on-surface">
-            Recent Payments
+            Recent payments
           </h3>
           <button
             onClick={refresh}
@@ -46,14 +46,14 @@ export function RecentPayments() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15 }}
-      className="glass rounded-lg p-4 sm:p-6"
+      className="glass rounded-xl p-4 sm:p-6"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-heading font-medium text-on-surface">
-          Recent Payments
+          Recent payments
         </h3>
         <button
           onClick={refresh}
@@ -63,16 +63,16 @@ export function RecentPayments() {
           Refresh
         </button>
       </div>
-      <div className="space-y-2">
+      <div>
         {recent.map((payment) => (
           <div
             key={payment.id}
-            className="flex items-center justify-between py-2.5 border-b border-white/5 last:border-0"
+            className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div
                 className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center",
+                  "w-8 h-8 shrink-0 rounded-default flex items-center justify-center",
                   payment.status === "confirmed"
                     ? "bg-success/10"
                     : "bg-warning/10"
@@ -84,11 +84,11 @@ export function RecentPayments() {
                   <Clock className="w-4 h-4 text-warning" />
                 )}
               </div>
-              <div>
-                <p className="text-sm font-heading text-on-surface">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-on-surface">
                   {payment.amount.toFixed(4)} {payment.token}
                 </p>
-                <p className="text-xs text-on-surface-variant">
+                <p className="text-xs text-on-surface-variant truncate">
                   {shortenAddress(payment.payer, 4)} •{" "}
                   {formatDate(payment.date)}
                 </p>
@@ -96,7 +96,7 @@ export function RecentPayments() {
             </div>
             <span
               className={cn(
-                "text-xs font-heading px-2 py-1 rounded",
+                "text-xs px-2 py-1 rounded shrink-0",
                 payment.status === "confirmed"
                   ? "text-success bg-success/10"
                   : "text-warning bg-warning/10"

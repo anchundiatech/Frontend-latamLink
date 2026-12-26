@@ -11,7 +11,7 @@ export default function SplitRoutingPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className="glass rounded-xl p-8 sm:p-10 text-center"
       >
@@ -19,7 +19,7 @@ export default function SplitRoutingPage() {
           <GitBranch className="w-6 h-6 text-electric-purple" />
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-heading font-medium text-accent-alert bg-accent-alert/10 px-2.5 py-1 rounded-full mb-4">
+        <span className="inline-flex items-center gap-1.5 text-xs font-heading font-medium text-accent-alert bg-accent-alert/10 px-2.5 py-1 rounded-full mb-4">
           <Clock className="w-3 h-3" />
           Coming soon
         </span>

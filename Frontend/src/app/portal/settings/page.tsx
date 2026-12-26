@@ -21,7 +21,7 @@ export default function SettingsPage() {
     <div>
       <div className="grid lg:grid-cols-2 gap-4">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="space-y-4"
         >
@@ -38,7 +38,7 @@ export default function SettingsPage() {
           )}
         </motion.div>
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
           className="space-y-4"
@@ -56,7 +56,7 @@ export default function SettingsPage() {
       >
         <button
           onClick={handleSave}
-          className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all duration-200 text-sm flex items-center justify-center gap-2"
+          className="w-full bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm flex items-center justify-center gap-2"
         >
           <Save className="w-4 h-4" />
           Save All Settings

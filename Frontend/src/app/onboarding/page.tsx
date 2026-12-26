@@ -28,7 +28,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="glass border-b border-white/5">
+      <header className="glass border-b border-border">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 h-14 flex items-center justify-between">
           <Link href="/">
             <Logo size={36} />
@@ -37,7 +37,7 @@ export default function OnboardingPage() {
       </header>
       <main className="flex-1 flex items-center justify-center py-16 px-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-2xl"
         >

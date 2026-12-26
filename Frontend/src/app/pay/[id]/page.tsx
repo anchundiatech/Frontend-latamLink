@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Checkout } from "@/components/checkout/Checkout"
 
 export const metadata: Metadata = {
-  title: "Pay — LatamLink Pay",
+  title: "Pay - LatamLink Pay",
   robots: { index: false, follow: false },
 }
 

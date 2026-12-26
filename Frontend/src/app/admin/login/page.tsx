@@ -28,9 +28,8 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(153,69,255,0.12)_0%,transparent_60%)]" />
 
-      <header className="glass border-b border-white/5 relative z-10">
+      <header className="border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 h-14 flex items-center">
           <Link href="/">
             <Logo size={36} />
@@ -40,7 +39,7 @@ export default function AdminLoginPage() {
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-sm space-y-8"
         >
@@ -50,7 +49,7 @@ export default function AdminLoginPage() {
                 <ShieldCheck className="w-6 h-6 text-electric-purple" />
               </div>
             </div>
-            <h1 className="text-headline-xl font-heading text-on-surface">
+            <h1 className="text-headline-xl font-display text-on-surface">
               Admin Access
             </h1>
             <p className="text-sm text-on-surface-variant">
@@ -62,7 +61,7 @@ export default function AdminLoginPage() {
             <button
               disabled={loggingIn}
               onClick={login}
-              className="w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 bg-electric-purple hover:bg-electric-purple/90 text-white font-heading font-medium py-3 rounded-default transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               Continue with Email
             </button>
@@ -74,7 +73,7 @@ export default function AdminLoginPage() {
             )}
           </div>
 
-          <p className="text-xs text-on-surface-variant/60 text-center">
+          <p className="text-xs text-on-surface-variant text-center">
             Not on the team? <Link href="/login" className="hover:text-on-surface transition-colors">Go to merchant sign in</Link>.
           </p>
         </motion.div>
