@@ -61,14 +61,26 @@ export const DAILY_TEST_BALANCES_CAP = enteroDeEntorno("STELLAR_DAILY_TEST_BALAN
 
 export const horizon = new Horizon.Server(HORIZON_URL);
 
-let cachedPlatform: Keypair | null = null;
 /** Cuenta que patrocina activaciones, paga la red y recibe las comisiones. */
-export function platformKeypair(): Keypair {
+let cachedPlatform: Keypair | null = null;
+
+export function platformAccount(): Keypair {
   if (!cachedPlatform) {
-    const secret =
-      process.env.STELLAR_PLATFORM_SECRET ||
-      readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
-    cachedPlatform = Keypair.fromSecret(secret.trim());
+    
+    const envSecret = process.env.STELLAR_PLATFORM_SECRET;
+
+    let secret: string;
+
+    if (envSecret) {
+      secret = envSecret;
+    }else if (process.env.RENDER) {
+throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production")
+    }else {
+      secret = readFileSync(join(KEYS_DIR, "stellar-platform-secret.txt"),
+      "utf8",
+    ).trim();
+    }
+    cachedPlatform = Keypair.fromSecret(secret);
   }
   return cachedPlatform;
 }
