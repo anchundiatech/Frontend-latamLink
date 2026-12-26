@@ -131,8 +131,8 @@ export function SplitRoutingConfig() {
           ))}
         </div>
 
-        <div className="mt-4 p-4 rounded-lg bg-white/2 space-y-3">
-          <p className="text-xs font-heading text-on-surface-variant uppercase tracking-wider">
+        <div className="mt-4 p-4 rounded-lg bg-surface-container-low space-y-3">
+          <p className="text-xs font-heading text-on-surface-variant">
             Add Recipient
           </p>
           <p className="text-xs text-on-surface-variant/70">
@@ -147,7 +147,7 @@ export function SplitRoutingConfig() {
                   key={w.address}
                   type="button"
                   onClick={() => setNewAddress(w.address)}
-                  className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[11px] font-mono text-on-surface-variant transition-colors"
+                  className="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-mono text-on-surface-variant transition-colors"
                 >
                   {w.esDeLaCuenta ? "My account" : "My wallet"} · {w.address.slice(0, 4)}…{w.address.slice(-4)}
                 </button>
@@ -159,13 +159,13 @@ export function SplitRoutingConfig() {
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               placeholder="Label"
-              className="bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50"
+              className="bg-surface-container-low border border-border rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50"
             />
             <input
               value={newAddress}
               onChange={(e) => setNewAddress(e.target.value)}
               placeholder="Wallet address"
-              className="sm:col-span-1 bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50 font-mono"
+              className="sm:col-span-1 bg-surface-container-low border border-border rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50 font-mono"
             />
             <button
               onClick={handleAdd}
@@ -181,7 +181,7 @@ export function SplitRoutingConfig() {
       <button
         onClick={handleSave}
         disabled={totalPercentage !== 100 || saving}
-        className="w-full bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-30 disabled:cursor-not-allowed text-white font-heading font-medium py-3 rounded-default transition-all duration-200 text-sm flex items-center justify-center gap-2"
+        className="w-full bg-electric-purple hover:bg-electric-purple/90 disabled:opacity-30 disabled:cursor-not-allowed text-white font-heading font-medium py-3 rounded-default transition-colors text-sm flex items-center justify-center gap-2"
       >
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         {saving ? "Saving..." : "Save Configuration"}
