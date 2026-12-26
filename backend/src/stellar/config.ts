@@ -64,7 +64,7 @@ export const horizon = new Horizon.Server(HORIZON_URL);
 /** Cuenta que patrocina activaciones, paga la red y recibe las comisiones. */
 let cachedPlatform: Keypair | null = null;
 
-export function platformAccount(): Keypair {
+export function platformKeypair(): Keypair {
   if (!cachedPlatform) {
     
     const envSecret = process.env.STELLAR_PLATFORM_SECRET;
