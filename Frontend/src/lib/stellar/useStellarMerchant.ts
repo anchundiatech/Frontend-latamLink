@@ -72,7 +72,7 @@ export function useStellarCreateMerchant() {
       const intent = await stellarApi.activar(address, name)
       const resultado = await firmarYEnviar(intent, address)
       if (resultado.status !== "CONFIRMED") {
-        throw new Error("Tu cuenta se está activando. Probá de nuevo en un minuto.")
+        throw new Error("Your account is being activated. Please try again in a minute.")
       }
     }
     setMerchant({ walletAddress: address, isActive: true })

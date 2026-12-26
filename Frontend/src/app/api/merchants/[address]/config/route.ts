@@ -36,25 +36,25 @@ async function comisionesActuales(address: string) {
 export const PATCH = conSesion<RouteParams>(async (request, sesion, { params }) => {
   const { address } = await params
   if (!address || address.length < 32) {
-    return NextResponse.json({ error: "Dirección de comercio inválida" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid merchant address" }, { status: 400 })
   }
 
   let body: unknown
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   const parsed = updateConfigBodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: "Datos de configuración inválidos o incompletos" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid or incomplete configuration data" }, { status: 400 })
   }
   const input = parsed.data
 
   if (input.destinations.length !== input.percentages.length) {
     return NextResponse.json(
-      { error: "destinations y percentages deben tener la misma longitud" },
+      { error: "destinations and percentages must have the same length" },
       { status: 400 }
     )
   }
@@ -67,7 +67,7 @@ export const PATCH = conSesion<RouteParams>(async (request, sesion, { params }) 
       ? { feeBps, posFeeBps }
       : await comisionesActuales(address)
   if (!comisiones) {
-    return NextResponse.json({ error: "No se pudo leer el comercio en la red" }, { status: 503 })
+    return NextResponse.json({ error: "Could not read the merchant from the network" }, { status: 503 })
   }
 
   try {

@@ -26,7 +26,7 @@ export async function fetchBackendConfig(): Promise<BackendConfig> {
   const res = await fetch("/api/config")
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw new Error(body.error ?? "No se pudo obtener la configuración de pagos")
+    throw new Error(body.error ?? "Could not get the payment configuration")
   }
   cached = (await res.json()) as BackendConfig
   return cached

@@ -11,7 +11,7 @@ export const GET = soloSolana(async () => {
     if (error instanceof RelayerError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
     }
-    console.error("Error al obtener la configuración del relayer:", error)
-    return NextResponse.json({ error: "No se pudo obtener la configuración" }, { status: 500 })
+    console.error("Could not get the relayer configuration:", error)
+    return NextResponse.json({ error: "Could not get the configuration" }, { status: 500 })
   }
 })

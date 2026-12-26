@@ -16,12 +16,12 @@ export function useUpdateMerchantConfig() {
 
   const update = useCallback(async (): Promise<{ signature: string }> => {
     if (!store.merchantPda) {
-      throw new Error("El comercio todavía no existe on-chain")
+      throw new Error("The business does not exist on-chain yet")
     }
 
     const active = store.destinations.filter((d) => d.percentage > 0 && d.address.trim())
     if (active.length === 0) {
-      throw new Error("Configurá al menos un destino con su porcentaje")
+      throw new Error("Set at least one destination with its percentage")
     }
 
     const config = await fetchBackendConfig()
@@ -38,7 +38,7 @@ export function useUpdateMerchantConfig() {
 
     const payload = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(payload.error ?? "No se pudo guardar la configuración")
+      throw new Error(payload.error ?? "Could not save the configuration")
     }
 
     return payload as { signature: string }

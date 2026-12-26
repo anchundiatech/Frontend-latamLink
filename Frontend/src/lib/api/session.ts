@@ -47,9 +47,9 @@ interface CuentaVinculada {
  */
 export async function verificarSesion(token: string | null): Promise<Sesion> {
   if (!config.privyAppId) {
-    throw new SesionError("Servicio deshabilitado: falta configurar NEXT_PUBLIC_PRIVY_APP_ID", 503)
+    throw new SesionError("Service disabled: NEXT_PUBLIC_PRIVY_APP_ID is not set", 503)
   }
-  if (!token) throw new SesionError("Falta iniciar sesión", 401)
+  if (!token) throw new SesionError("You need to sign in", 401)
 
   let cuentas: CuentaVinculada[]
   try {
@@ -60,10 +60,10 @@ export async function verificarSesion(token: string | null): Promise<Sesion> {
       requiredClaims: ["sub", "exp", "linked_accounts"],
     })
     cuentas = JSON.parse(payload.linked_accounts as string) as CuentaVinculada[]
-    if (!Array.isArray(cuentas)) throw new Error("linked_accounts no es una lista")
+    if (!Array.isArray(cuentas)) throw new Error("linked_accounts is not a list")
   } catch (error) {
-    console.warn("[api] sesión rechazada:", (error as Error).message)
-    throw new SesionError("La sesión no es válida o expiró", 401)
+    console.warn("[api] session rejected:", (error as Error).message)
+    throw new SesionError("Your session is invalid or has expired", 401)
   }
 
   const correos = cuentas
@@ -82,7 +82,7 @@ export async function verificarSesion(token: string | null): Promise<Sesion> {
 
 export function exigirWalletPropia(sesion: Sesion, wallet: string) {
   if (!sesion.wallets.includes(wallet)) {
-    throw new SesionError("Esa cuenta no pertenece a tu sesión", 403)
+    throw new SesionError("That account does not belong to your session", 403)
   }
 }
 
@@ -105,7 +105,7 @@ export async function exigirComercioPropio(
   esEste: (m: CatalogMerchant) => boolean
 ): Promise<void> {
   if (!(await buscarPropio(sesion, esEste))) {
-    throw new SesionError("Ese comercio no pertenece a tu sesión", 403)
+    throw new SesionError("That business does not belong to your session", 403)
   }
 }
 
@@ -122,7 +122,7 @@ export async function exigirComercioNoAjeno(sesion: Sesion, pda: string): Promis
     if (error instanceof CatalogError && error.status === 404) return
     throw error
   }
-  throw new SesionError("Ese comercio no pertenece a tu sesión", 403)
+  throw new SesionError("That business does not belong to your session", 403)
 }
 
 const responderError = (error: unknown) => {
@@ -138,7 +138,7 @@ const responderError = (error: unknown) => {
  */
 export function soloSolana<A extends unknown[]>(ruta: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> =>
-    esStellar ? NextResponse.json({ error: "No disponible" }, { status: 404 }) : ruta(...args)
+    esStellar ? NextResponse.json({ error: "Not available" }, { status: 404 }) : ruta(...args)
 }
 
 /** Ruta de Solana que además exige sesión. */

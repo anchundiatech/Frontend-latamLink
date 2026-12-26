@@ -28,6 +28,6 @@ if (isMain) {
   // Falla al arrancar, y no en el primer cobro, si falta la clave.
   const platform = platformKeypair().publicKey();
   createStellarApp().listen(STELLAR_PORT, () => {
-    console.log(`Servicio Stellar escuchando en :${STELLAR_PORT} (plataforma ${platform})`);
+    console.log(`Stellar service listening on :${STELLAR_PORT} (platform ${platform})`);
   });
 }

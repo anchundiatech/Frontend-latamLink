@@ -22,7 +22,7 @@ export function ConceptInput({ value, onChange, size = "default" }: ConceptInput
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="¿Qué estás cobrando? (opcional)"
+        placeholder="What are you charging for? (optional)"
         maxLength={40}
         className={`w-full bg-transparent text-on-surface placeholder-on-surface-variant/50 focus:outline-none ${
           size === "large" ? "text-base" : "text-sm"

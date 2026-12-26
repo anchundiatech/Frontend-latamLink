@@ -4,7 +4,10 @@ import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import type { CuentaVinculada } from "./cuentas"
 import { useCuentaDePago } from "./useCuentaDePago"
 
-const mocks = vi.hoisted(() => ({ cuentas: [] as CuentaVinculada[] }))
+const mocks = vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_PRIVY_APP_ID = "app-test"
+  return { cuentas: [] as CuentaVinculada[] }
+})
 vi.mock("./useSession", () => ({ useSession: () => ({ cuentas: mocks.cuentas }) }))
 vi.mock("@privy-io/react-auth/solana", () => ({ useWallets: () => ({ wallets: [] }) }))
 

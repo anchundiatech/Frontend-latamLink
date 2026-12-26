@@ -47,12 +47,12 @@ export async function exigirDestinosListos(destinos: { label: string; address: s
   cuentas.forEach((cuenta, i) => {
     const { label } = destinos[i]!;
     if (!cuenta || cuenta.usdc === null) {
-      throw new StellarError(422, `La cuenta de "${label}" no puede recibir USDC en Stellar`);
+      throw new StellarError(422, `The "${label}" account cannot receive USDC on Stellar`);
     }
     if (cuenta.memoRequired) {
       throw new StellarError(
         422,
-        `La cuenta de "${label}" exige un memo propio (suele ser de un exchange) y no sirve para el reparto`,
+        `The "${label}" account requires its own memo (usually an exchange account) and cannot be used in a split`,
       );
     }
   });
@@ -65,7 +65,7 @@ async function buscar(id: string): Promise<CobroConComercio> {
     where: { id },
     include: { merchant: true },
   });
-  if (!cobro?.splits) throw new StellarError(404, "No encontramos ese cobro");
+  if (!cobro?.splits) throw new StellarError(404, "We couldn't find that charge");
   return cobro;
 }
 
@@ -127,10 +127,10 @@ export async function getCheckout(id: string) {
 }
 
 function exigirDisponible(cobro: StellarCharge): void {
-  if (cobro.status === "PAID") throw new StellarError(409, "Este cobro ya está pagado");
-  if (cobro.payTxHash) throw new StellarError(409, "Ya hay un pago en curso para este cobro");
+  if (cobro.status === "PAID") throw new StellarError(409, "This charge has already been paid");
+  if (cobro.payTxHash) throw new StellarError(409, "A payment for this charge is already in progress");
   if (Date.now() > cobro.createdAt.getTime() + VIGENCIA_MS) {
-    throw new StellarError(410, "Este cobro venció. Pedí un QR nuevo.");
+    throw new StellarError(410, "This charge has expired. Ask for a new QR code.");
   }
 }
 
@@ -141,12 +141,12 @@ export async function buildCheckoutPayment(id: string, address: string) {
 
   const cliente = await getAccount(address);
   if (!cliente || cliente.usdc === null) {
-    throw new StellarError(422, "Esa cuenta no tiene USDC en Stellar");
+    throw new StellarError(422, "That account has no USDC on Stellar");
   }
   if (cliente.usdc < cobro.amount) {
     throw new StellarError(
       422,
-      `Saldo insuficiente: esa cuenta tiene ${formatAmount(cliente.usdc)} USDC`,
+      `Insufficient balance: that account has ${formatAmount(cliente.usdc)} USDC`,
     );
   }
   const tx = buildSplitPayment(cliente.account, pagoDe(cobro));
@@ -164,7 +164,7 @@ export async function submitCheckout(id: string, signedXdr: string) {
   try {
     tx = parseTransaction(signedXdr);
   } catch {
-    throw new StellarError(422, "La transacción firmada no es válida");
+    throw new StellarError(422, "The signed transaction is not valid");
   }
   const txHash = hashHex(tx);
   // Reenviar el mismo pago no lo repite: se devuelve cómo va.
@@ -172,7 +172,7 @@ export async function submitCheckout(id: string, signedXdr: string) {
 
   exigirDisponible(cobro);
   if (tx.signatures.length === 0 || !esPagoRepartido(tx, pagoDe(cobro))) {
-    throw new StellarError(422, "La transacción firmada no corresponde a este cobro");
+    throw new StellarError(422, "The signed transaction does not match this charge");
   }
 
   // Reserva el cobro antes de enviar: de dos pagos simultáneos pasa uno solo.
@@ -185,7 +185,7 @@ export async function submitCheckout(id: string, signedXdr: string) {
     where: { id, status: "PENDING", payTxHash: null },
     data: reserva,
   });
-  if (count === 0) throw new StellarError(409, "Ya hay un pago en curso para este cobro");
+  if (count === 0) throw new StellarError(409, "A payment for this charge is already in progress");
   const reservado = { ...cobro, ...reserva };
 
   const r = await submit(tx);
@@ -194,7 +194,7 @@ export async function submitCheckout(id: string, signedXdr: string) {
     // La wallet pudo haberla enviado por su cuenta: en ese caso ya está pagado.
     if ((await findTransaction(txHash)) === "exitosa") await marcarPagado(reservado);
     else {
-      console.error(`[stellar] pago del cobro ${id} rechazado:`, r.codigos.join(", "));
+      console.error(`[stellar] payment for charge ${id} rejected:`, r.codigos.join(", "));
       await liberar(reservado);
       throw new StellarError(422, mensajeDeRechazo(r.codigos));
     }

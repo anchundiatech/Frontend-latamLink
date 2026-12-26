@@ -39,7 +39,7 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
       // En Stellar lo confirma la activación, no el formulario.
       isActive: !esStellar,
       ...(cuentaDePago && {
-        destinations: [{ id: "1", address: cuentaDePago, label: "Mi wallet", percentage: 100 }],
+        destinations: [{ id: "1", address: cuentaDePago, label: "My wallet", percentage: 100 }],
       }),
     })
 
@@ -49,8 +49,8 @@ export function StepConfigureTerminal({ onNext, onPrev }: { onNext: () => void; 
       setSubmitted(true)
       setTimeout(() => onNext(), 1200)
     } catch (err) {
-      console.error("No se pudo crear el comercio", err)
-      toast.error((err as Error).message || "No se pudo crear tu comercio. Probá de nuevo.")
+      console.error("Could not create the business", err)
+      toast.error((err as Error).message || "We couldn't create your business. Please try again.")
     } finally {
       setCreating(false)
     }

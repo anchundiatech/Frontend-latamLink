@@ -11,7 +11,7 @@ interface ComingSoonOverlayProps {
 // Envuelve una card ya construida y la vuelve de solo lectura, sin tocar su
 // lógica interna: se usa para funciones que hoy administra el equipo interno
 // y todavía no están habilitadas para que el comerciante las controle.
-export function ComingSoonOverlay({ children, label = "Próximamente" }: ComingSoonOverlayProps) {
+export function ComingSoonOverlay({ children, label = "Coming soon" }: ComingSoonOverlayProps) {
   return (
     <div className="relative">
       <div className="pointer-events-none select-none opacity-50 grayscale-[40%]">

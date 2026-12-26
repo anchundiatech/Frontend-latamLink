@@ -40,14 +40,14 @@ function useSolanaCreateMerchant() {
   const create = useCallback(async (): Promise<CreatedMerchant> => {
     if (!cuentaDePago) {
       throw new Error(
-        "Todavía estamos preparando tu cuenta de pago. Probá de nuevo en unos segundos."
+        "We're still preparing your payment account. Please try again in a few seconds."
       )
     }
 
     const config = await fetchBackendConfig()
     if (!config.paymentTokenMint) {
       throw new Error(
-        "El backend todavía no tiene un token de pago configurado. Ejecutá la preparación de devnet."
+        "The backend has no payment token configured yet. Run the devnet setup."
       )
     }
 
@@ -59,14 +59,14 @@ function useSolanaCreateMerchant() {
 
     const active = store.destinations.filter((d) => d.percentage > 0 && d.address.trim())
     if (active.length === 0) {
-      throw new Error("Configurá al menos un destino con su porcentaje")
+      throw new Error("Set at least one destination with its percentage")
     }
 
     const res = await fetchConSesion("/api/merchants", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: store.name || "Comercio LatamLink",
+        name: store.name || "LatamLink business",
         posTerminalId: store.terminalId || "TERM-001",
         paymentTokenMint: config.paymentTokenMint,
         destinations: active.map((d) => d.address.trim()),
@@ -83,7 +83,7 @@ function useSolanaCreateMerchant() {
 
     const payload = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(payload.error ?? "No se pudo crear el comercio")
+      throw new Error(payload.error ?? "Could not create the business")
     }
 
     const created = payload as CreatedMerchant

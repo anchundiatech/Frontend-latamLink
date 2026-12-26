@@ -12,7 +12,7 @@ import { MAX_DESTINOS } from "./splits.js";
 
 const direccion = z
   .string()
-  .refine((v) => StrKey.isValidEd25519PublicKey(v), "se esperaba una cuenta de Stellar (G...)");
+  .refine((v) => StrKey.isValidEd25519PublicKey(v), "expected a Stellar account (G...)");
 
 const monto = z.string().transform((v, ctx) => {
   try {
@@ -38,11 +38,11 @@ export const payoutSchema = z.object({
     .string()
     .trim()
     .min(1)
-    .refine((v) => Buffer.byteLength(v) <= 28, "admite hasta 28 bytes")
+    .refine((v) => Buffer.byteLength(v) <= 28, "must be 28 bytes or less")
     .optional(),
 });
 export const signatureSchema = z.object({
-  signature: z.string().regex(/^(0x)?[0-9a-fA-F]{128}$/, "se esperaba una firma de 64 bytes en hex"),
+  signature: z.string().regex(/^(0x)?[0-9a-fA-F]{128}$/, "expected a 64-byte signature in hex"),
 });
 export const splitsSchema = z.object({
   splits: z
@@ -56,9 +56,9 @@ export const splitsSchema = z.object({
     .max(MAX_DESTINOS)
     .refine(
       (s) => s.length === 0 || s.reduce((total, d) => total + d.percentage, 0) === 100,
-      "los porcentajes tienen que sumar 100",
+      "percentages must add up to 100",
     )
-    .refine((s) => new Set(s.map((d) => d.address)).size === s.length, "hay una cuenta repetida"),
+    .refine((s) => new Set(s.map((d) => d.address)).size === s.length, "an account is repeated"),
 });
 const payerSchema = z.object({ address: direccion });
 const signedSchema = z.object({ signedXdr: z.string().min(1).max(10_000) });
@@ -78,7 +78,7 @@ function responder(
       }
       // Los errores internos pueden incluir rutas o datos de conexión.
       console.error("[stellar]", err);
-      res.status(502).json({ error: "No pudimos completar la operación. Probá de nuevo." });
+      res.status(502).json({ error: "We couldn't complete the operation. Please try again." });
     }
   };
 }

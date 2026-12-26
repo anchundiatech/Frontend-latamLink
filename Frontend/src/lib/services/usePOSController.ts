@@ -53,7 +53,7 @@ export function usePOSController() {
     // Sin conexión no hay forma de verificar un pago en la red: no tiene
     // sentido generar un QR que el POS no podría confirmar igual.
     if (!online) {
-      toast.error("Sin conexión a internet. Reconectate para generar el cobro.")
+      toast.error("No internet connection. Reconnect to create the charge.")
       return
     }
 
@@ -67,13 +67,13 @@ export function usePOSController() {
     if (result.error === "merchant_not_created") {
       toast.error(
         esStellar
-          ? "Tu cuenta todavía no está activada."
-          : "Configurá primero el reparto de tu comercio: el cobro se ejecuta contra el contrato."
+          ? "Your account is not active yet."
+          : "Set up your business split first: the charge runs against the contract."
       )
       return
     }
     if (result.error === "config_unavailable") {
-      toast.error("No se pudo contactar con el servicio de pagos. Probá de nuevo.")
+      toast.error("We couldn't reach the payment service. Please try again.")
       return
     }
     if (!result.paymentUrl || !result.reference) return

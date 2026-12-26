@@ -58,10 +58,10 @@ describe("useStellarSigner", () => {
   })
 
   it("si el servidor rechazó la firma, muestra ese error", async () => {
-    mocks.enviar.mockRejectedValue(new Error("La firma no corresponde a tu cuenta"))
+    mocks.enviar.mockRejectedValue(new Error("The signature does not match your account"))
     mocks.intent.mockResolvedValue({ ...intent, status: "BUILT" })
     const { result } = renderHook(() => useStellarSigner())
-    await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("La firma no corresponde")
+    await expect(result.current.firmarYEnviar(intent, "G1")).rejects.toThrow("The signature does not match")
   })
 
   it("espera a que la red confirme y no da por hecho un envío incierto", async () => {

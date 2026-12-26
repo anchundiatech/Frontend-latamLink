@@ -2,7 +2,7 @@
 
 import { useWallets } from "@privy-io/react-auth/solana"
 import { useMerchantStore } from "@/lib/store/useMerchantStore"
-import { esStellar } from "@/lib/config"
+import { config, esStellar } from "@/lib/config"
 import { elegirCuenta } from "./cuentas"
 import { useSession } from "./useSession"
 
@@ -38,8 +38,9 @@ function useCuentaSolana(): string | null {
 }
 
 /** En Stellar la cuenta existe recién cuando se activa, y la informa el servicio. */
-function useCuentaStellar(): string | null {
+function useStoredAccount(): string | null {
   return useMerchantStore((s) => s.walletAddress) || null
 }
 
-export const useCuentaDePago = esStellar ? useCuentaStellar : useCuentaSolana
+// Without an App ID there is no Privy provider and its Solana hooks throw.
+export const useCuentaDePago = esStellar || !config.privyAppId ? useStoredAccount : useCuentaSolana

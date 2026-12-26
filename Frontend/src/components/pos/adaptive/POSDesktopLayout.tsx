@@ -49,7 +49,7 @@ export function POSDesktopLayout({ controller, onBack, onEnterKiosk }: POSDeskto
         {c.noWallet && (
           <div className="mb-6 p-3 glass rounded-lg border border-warning/20 text-center">
             <p className="text-xs text-warning font-heading">
-              Estamos preparando tu cuenta de pago. Esperá unos segundos.
+              We&apos;re preparing your payment account. Please wait a few seconds.
             </p>
           </div>
         )}

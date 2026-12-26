@@ -136,8 +136,8 @@ export function SplitRoutingConfig() {
             Add Recipient
           </p>
           <p className="text-xs text-on-surface-variant/70">
-            Pegá la dirección de una billetera de Solana. Nos encargamos de
-            prepararla para recibir cobros.
+            Paste a Solana wallet address. We&apos;ll take care of preparing it to
+            receive payments.
           </p>
 
           {wallets.length > 0 && (
@@ -149,7 +149,7 @@ export function SplitRoutingConfig() {
                   onClick={() => setNewAddress(w.address)}
                   className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[11px] font-mono text-on-surface-variant transition-colors"
                 >
-                  {w.esDeLaCuenta ? "Mi cuenta" : "Mi billetera"} · {w.address.slice(0, 4)}…{w.address.slice(-4)}
+                  {w.esDeLaCuenta ? "My account" : "My wallet"} · {w.address.slice(0, 4)}…{w.address.slice(-4)}
                 </button>
               ))}
             </div>
@@ -164,7 +164,7 @@ export function SplitRoutingConfig() {
             <input
               value={newAddress}
               onChange={(e) => setNewAddress(e.target.value)}
-              placeholder="Dirección de billetera"
+              placeholder="Wallet address"
               className="sm:col-span-1 bg-surface-container-low border border-white/10 rounded-default px-3 py-2 text-xs text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-electric-purple/50 font-mono"
             />
             <button

@@ -8,7 +8,7 @@ function enteroDeEntorno(name: string, fallback: number): number {
   if (raw === undefined || raw.trim() === "") return fallback;
   const value = Number(raw);
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`Configuración inválida: ${name}="${raw}" no es un entero válido`);
+    throw new Error(`Invalid configuration: ${name}="${raw}" is not a valid integer`);
   }
   return value;
 }
@@ -17,7 +17,7 @@ function enteroDeEntorno(name: string, fallback: number): number {
 // el servicio no arranca contra otra red por un error de configuración.
 const red = process.env.STELLAR_NETWORK || "testnet";
 if (red !== "testnet") {
-  throw new Error(`STELLAR_NETWORK="${red}" no está habilitada: por ahora solo testnet`);
+  throw new Error(`STELLAR_NETWORK="${red}" is not enabled: only testnet for now`);
 }
 export const STELLAR_NETWORK = "testnet" as const;
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -44,7 +44,7 @@ export const STELLAR_RATE_LIMIT_MAX = enteroDeEntorno("STELLAR_RATE_LIMIT_MAX", 
 // Comisión de la plataforma, en puntos básicos. Se cobra al retirar.
 export const PLATFORM_FEE_BPS = enteroDeEntorno("STELLAR_PLATFORM_FEE_BPS", 80);
 if (PLATFORM_FEE_BPS >= 10_000) {
-  throw new Error("STELLAR_PLATFORM_FEE_BPS debe ser menor que 10000");
+  throw new Error("STELLAR_PLATFORM_FEE_BPS must be less than 10000");
 }
 
 // Cada activación inmoviliza 1,5 XLM de la plataforma y cada retiro le cuesta

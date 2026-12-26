@@ -110,7 +110,7 @@ export function useSolanaPay(): Cobro {
         splToken: token === "usdc" ? (backendConfig.paymentTokenMint as Address) : undefined,
         reference: ref.publicKey.toBase58() as Address,
         label: name || "LatamLink Pay",
-        message: concept ? `${name || "LatamLink Pay"} — ${concept}` : `${name || "LatamLink Pay"} — cobro`,
+        message: concept ? `${name || "LatamLink Pay"} — ${concept}` : `${name || "LatamLink Pay"} — payment`,
       }).toString()
 
       setPaymentUrl(url)
@@ -155,7 +155,7 @@ export function useSolanaPay(): Cobro {
                 ownerPubkey: owner,
                 mint,
               }),
-            }).catch((err) => console.error("No se pudo registrar el cobro en el historial:", err))
+            }).catch((err) => console.error("Could not save the charge to the history:", err))
           }
         }
         setPaymentStatus(status)
