@@ -10,9 +10,11 @@ import { stellarApi, type StellarCharge } from "./api"
 const INTERVALO_MS = 3000
 const ESPERA_MS = 5 * 60_000
 
-/** Con reparto, el cliente paga en una página propia: el QR estándar no alcanza. */
-const urlDePago = (cobro: StellarCharge) =>
-  cobro.uri ?? `${window.location.origin}/pay/${cobro.id}`
+/** Se puede abrir en cualquier navegador; el QR estándar solo lo entiende una wallet. */
+const paginaDePago = (id: string) => `${window.location.origin}/pay/${id}`
+
+/** Con reparto automático no hay QR estándar: lleva a la página. */
+const urlDePago = (cobro: StellarCharge) => cobro.uri ?? paginaDePago(cobro.id)
 
 /** Incluye la comisión: lo que ve el comerciante tiene que sumar el total. */
 function detalleDelReparto({ splits, fee }: StellarCharge): Cobro["split"] {
@@ -28,6 +30,7 @@ function detalleDelReparto({ splits, fee }: StellarCharge): Cobro["split"] {
 export function useStellarPay(): Cobro {
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("idle")
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
+  const [linkUrl, setLinkUrl] = useState<string | null>(null)
   const [missingAmount, setMissingAmount] = useState<number | null>(null)
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null)
   const [split, setSplit] = useState<Cobro["split"]>(null)
@@ -38,6 +41,7 @@ export function useStellarPay(): Cobro {
     detener.current = null
     setPaymentStatus("idle")
     setPaymentUrl(null)
+    setLinkUrl(null)
     setMissingAmount(null)
     setExplorerUrl(null)
     setSplit(null)
@@ -55,6 +59,7 @@ export function useStellarPay(): Cobro {
         const cobro = await stellarApi.crearCobro(usdAmount.toFixed(2), concept)
         const paymentUrl = urlDePago(cobro)
         setPaymentUrl(paymentUrl)
+        setLinkUrl(paginaDePago(cobro.id))
         setSplit(detalleDelReparto(cobro))
         return { reference: cobro.id, paymentUrl, error: null }
       } catch (err) {
@@ -108,6 +113,7 @@ export function useStellarPay(): Cobro {
 
   return {
     paymentUrl,
+    linkUrl,
     cryptoAmount: null,
     paymentStatus,
     missingAmount,

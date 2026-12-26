@@ -8,6 +8,7 @@ import { useMerchantStore } from "@/lib/store/useMerchantStore"
 import { useSolanaPay } from "@/lib/services/useSolanaPay"
 import { useStellarPay } from "@/lib/stellar/useStellarPay"
 import { esStellar } from "@/lib/config"
+import type { Cobro } from "@/lib/payments/cobro"
 import { useOnlineStatus } from "@/lib/hooks/useOnlineStatus"
 
 const useCobro = esStellar ? useStellarPay : useSolanaPay
@@ -30,6 +31,7 @@ export function usePOSController() {
 
   const { walletAddress, setWalletAddress, name, isActive, minPaymentAmount } = useMerchantStore()
   const cuentaDePago = useCuentaDePago()
+  const cobro: Cobro = useCobro()
   const {
     paymentUrl,
     cryptoAmount,
@@ -41,7 +43,7 @@ export function usePOSController() {
     generateUrl,
     startWatching,
     reset,
-  } = useCobro()
+  } = cobro
   const online = useOnlineStatus()
 
   const noWallet = !cuentaDePago
@@ -124,6 +126,7 @@ export function usePOSController() {
     converting,
     secondsLeft,
     paymentUrl,
+    linkUrl: cobro.linkUrl ?? paymentUrl,
     cryptoAmount,
     paymentStatus,
     missingAmount,

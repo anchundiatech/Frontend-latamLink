@@ -78,6 +78,7 @@ export function POSDesktopLayout({ controller, onBack, onEnterKiosk }: POSDeskto
                 cryptoAmount={c.cryptoAmount}
                 missingAmount={c.missingAmount}
                 paymentUrl={c.paymentUrl}
+                linkUrl={c.linkUrl}
                 recipientAddress={c.recipientAddress}
               />
             ) : (
