@@ -41,12 +41,33 @@ export interface StellarMe {
   name: string | null
   address: string | null
   balance: string | null
+  /** Saldo menos lo que falta repartir: lo que se puede retirar. */
+  available: string | null
 }
 
 export interface StellarSplit {
   label: string
   address: string
   percentage: number
+}
+
+/** AUTOMATIC reparte en el pago del cliente; MANUAL, cuando firma el comerciante. */
+export type SplitMode = "MANUAL" | "AUTOMATIC"
+
+export interface RepartoPendiente {
+  charges: number
+  /** Lo que sale de la cuenta: envíos más comisión. */
+  total: string
+  fee: string
+  recipients: { label: string; address: string; amount: string }[]
+}
+
+export interface Repartos {
+  mode: SplitMode
+  /** Hay un envío que la red todavía no confirmó. */
+  inProgress: boolean
+  pending: RepartoPendiente
+  history: StellarIntent[]
 }
 
 /** Lo que ve el cliente en la página de cobro. */
@@ -106,7 +127,11 @@ export const stellarApi = {
   crearRetiro: (destination: string, amount: string, memo?: string) =>
     llamar<IntentParaFirmar>("/payouts", { destination, amount, memo: memo || undefined }),
   splits: () => llamar<StellarSplit[]>("/splits"),
-  guardarSplits: (splits: StellarSplit[]) => llamar<StellarSplit[]>("/splits", { splits }),
+  guardarSplits: (splits: StellarSplit[], mode: SplitMode) =>
+    llamar<StellarSplit[]>("/splits", { splits, mode }),
+  repartos: () => llamar<Repartos>("/distributions"),
+  crearReparto: () => llamar<IntentParaFirmar & RepartoPendiente>("/distributions", {}),
+  descartarPendiente: () => llamar<Repartos>("/distributions/discard", {}),
   retiros: () => llamar<StellarIntent[]>("/payouts"),
   enviar: (id: string, signature: string) =>
     llamar<StellarIntent>(`/intents/${id}/submit`, { signature }),
