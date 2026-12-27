@@ -75,7 +75,7 @@ export function POSTabletLayout({ controller, onBack }: POSTabletLayoutProps) {
                       <div className="flex items-center justify-center gap-2">
                         <div className="w-4 h-4 border-2 border-electric-purple border-t-transparent rounded-full animate-spin" />
                         <p className="text-xs text-on-surface-variant">
-                          Waiting for the customer&apos;s payment...
+                          {c.waitingLabel}
                         </p>
                       </div>
                       {c.secondsLeft !== null && (

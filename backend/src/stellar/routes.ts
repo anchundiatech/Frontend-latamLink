@@ -4,7 +4,7 @@ import { z } from "zod";
 import { validateBody, validateQuery } from "../http/validateRequest.js";
 import { parseAmount } from "./amounts.js";
 import { sessionUser } from "./auth.js";
-import { EXPLORER_URL, PLATFORM_FEE_BPS, STELLAR_NETWORK, USDC } from "./config.js";
+import { EXPLORER_URL, PLATFORM_FEE_BPS, POS_CONTRACT, STELLAR_NETWORK, USDC } from "./config.js";
 import * as checkout from "./checkout.js";
 import * as distributions from "./distributions.js";
 import { startEmailPayment, submitEmailPayment } from "./emailPayments.js";
@@ -97,6 +97,7 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
       explorerUrl: EXPLORER_URL,
       asset: { code: USDC.getCode(), issuer: USDC.getIssuer(), decimals: 7 },
       platformFeeBps: PLATFORM_FEE_BPS,
+      posContract: POS_CONTRACT,
     });
   });
 
@@ -197,6 +198,10 @@ export function createStellarRouter(requireSession: RequestHandler): Router {
   router.get(
     "/charges/:id",
     responder((user, req) => service.getCharge(user, String(req.params.id))),
+  );
+  router.post(
+    "/charges/:id/cancel",
+    responder((user, req) => service.cancelCharge(user, String(req.params.id))),
   );
 
   return router;

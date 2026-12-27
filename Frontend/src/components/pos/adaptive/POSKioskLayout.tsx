@@ -32,7 +32,7 @@ export function POSKioskLayout({ controller, onExitKiosk }: POSKioskLayoutProps)
     setHolding(true)
     holdTimer.current = setTimeout(() => {
       setHolding(false)
-      c.handleCancel()
+      void c.handleCancel()
     }, HOLD_TO_CANCEL_MS)
   }, [c])
 
@@ -99,6 +99,9 @@ export function POSKioskLayout({ controller, onExitKiosk }: POSKioskLayoutProps)
               recipientAddress={c.recipientAddress}
               size={320}
             />
+            {c.paymentStatus === "pending" && (
+              <p className="text-sm text-on-surface-variant">{c.waitingLabel}</p>
+            )}
             {c.paymentStatus === "pending" && c.secondsLeft !== null && (
               <div className="flex items-center gap-2 text-sm text-on-surface-variant">
                 <Clock className="w-4 h-4" />

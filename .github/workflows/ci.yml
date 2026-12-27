@@ -82,6 +82,17 @@ jobs:
       - name: Tests
         run: pnpm run test
 
+  contract:
+    name: Soroban contract
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts/latamlink-pos
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo test --locked
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

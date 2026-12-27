@@ -111,7 +111,7 @@ export function POSDesktopLayout({ controller, onBack, onEnterKiosk }: POSDeskto
                     {c.paymentStatus === "pending" && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-heading text-warning bg-warning/10 px-2.5 py-1 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
-                        Waiting for payment
+                        {c.waitingLabel}
                       </span>
                     )}
                     {c.secondsLeft !== null && (

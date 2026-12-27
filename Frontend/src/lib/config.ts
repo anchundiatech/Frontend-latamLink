@@ -17,6 +17,8 @@ export const config = {
   paymentNetwork: process.env.NEXT_PUBLIC_PAYMENT_NETWORK === "stellar" ? "stellar" : "solana",
   // Sin barra final: las rutas ya empiezan con "/" y "//health" da 404.
   stellarApiUrl: (process.env.NEXT_PUBLIC_STELLAR_API_URL ?? "http://localhost:3003").trim().replace(/\/+$/, ""),
+  /** Public ID from dashboard.reown.com. Without it, the Freighter app is not offered. */
+  walletConnectProjectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",
   privyAppId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "",
   programId: process.env.NEXT_PUBLIC_PROGRAM_ID ?? "",
   cluster: CLUSTER,

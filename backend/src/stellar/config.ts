@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Asset, Horizon, Keypair, Networks } from "@stellar/stellar-sdk";
+import { Asset, Horizon, Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
 import { KEYS_DIR } from "../config.js";
 import { parseAmount } from "./amounts.js";
 
@@ -61,26 +61,30 @@ export const DAILY_TEST_BALANCES_CAP = enteroDeEntorno("STELLAR_DAILY_TEST_BALAN
 
 export const horizon = new Horizon.Server(HORIZON_URL);
 
+export const SOROBAN_RPC_URL =
+  process.env.STELLAR_SOROBAN_RPC_URL || "https://soroban-testnet.stellar.org";
+export const sorobanRpc = new rpc.Server(SOROBAN_RPC_URL);
+
+// Contract that takes the payments (`pnpm run deploy:contract`). Without it, the
+// customer pays with a classic transaction and the server adds the memo.
+export const POS_CONTRACT = process.env.STELLAR_POS_CONTRACT?.trim() || null;
+if (POS_CONTRACT && !StrKey.isValidContract(POS_CONTRACT)) {
+  throw new Error(`STELLAR_POS_CONTRACT="${POS_CONTRACT}" is not a contract address (C...)`);
+}
+
 /** Cuenta que patrocina activaciones, paga la red y recibe las comisiones. */
 let cachedPlatform: Keypair | null = null;
 
 export function platformKeypair(): Keypair {
   if (!cachedPlatform) {
-    
-    const envSecret = process.env.STELLAR_PLATFORM_SECRET;
-
-    let secret: string;
-
-    if (envSecret) {
-      secret = envSecret;
-    }else if (process.env.RENDER) {
-throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production")
-    }else {
-      secret = readFileSync(join(KEYS_DIR, "stellar-platform-secret.txt"),
-      "utf8",
-    ).trim();
+    const { STELLAR_PLATFORM_SECRET, RENDER } = process.env;
+    if (!STELLAR_PLATFORM_SECRET && RENDER) {
+      throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production");
     }
-    cachedPlatform = Keypair.fromSecret(secret);
+    // Locally, the file that `pnpm run setup:stellar` creates.
+    const secret =
+      STELLAR_PLATFORM_SECRET || readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
+    cachedPlatform = Keypair.fromSecret(secret.trim());
   }
   return cachedPlatform;
 }

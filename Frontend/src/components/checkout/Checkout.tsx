@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Check, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
+import { Check, CircleSlash, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { config } from "@/lib/config"
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
@@ -10,8 +10,11 @@ import { CanceladoPorCliente, cargarWallets, type WalletCliente } from "@/lib/st
 import { shortenAddress } from "@/lib/utils"
 import { EmailPay } from "./EmailPay"
 import { payButton, walletButton } from "./styles"
+import { TimeLeft } from "./TimeLeft"
 
-const CONSULTA_MS = 3000
+const PROCESSING_POLL_MS = 3000
+/** Slower while nobody is paying: only to notice a cancellation or another payer. */
+const PENDING_POLL_MS = 6000
 /** Se rearma con margen: el cliente todavía tiene que leer y firmar. */
 const MARGEN_MS = 90_000
 
@@ -34,8 +37,10 @@ export function Checkout({ id }: { id: string }) {
   const [paso, setPaso] = useState<"libre" | "wallet" | "enviando">("libre")
   const [error, setError] = useState<string | null>(null)
   const [emailBusy, setEmailBusy] = useState(false)
-  // Without Privy there is no email sign-in, so wallets are the only way.
-  const [showWallets, setShowWallets] = useState(!config.privyAppId)
+  // Albedo is the hardest one for a newcomer, so it stays behind a tap unless
+  // there is no email sign-in to offer instead.
+  const [showAll, setShowAll] = useState(!config.privyAppId)
+  const offered = (wallets ?? []).filter((w) => showAll || w.id !== "albedo")
   // Albedo no avisa si el cliente cierra su ventana. "Cancelar" cambia el turno
   // y una respuesta de un turno anterior se descarta.
   const turno = useRef(0)
@@ -56,20 +61,21 @@ export function Checkout({ id }: { id: string }) {
     }
   }, [id])
 
-  // Enviado y sin confirmar: se pregunta hasta saber cómo terminó.
+  // Until the charge is over, the merchant can cancel it or someone else can pay.
+  const open = enCurso || cobro?.status === "PENDING"
   useEffect(() => {
-    if (!enCurso) return
+    if (!open) return
     const timer = setInterval(() => {
       checkoutApi
         .ver(id)
         .then((c) => {
           setCobro(c)
-          if (c.status === "PENDING") setError(t.notConfirmed)
+          if (enCurso && c.status === "PENDING") setError(t.notConfirmed)
         })
         .catch(() => {})
-    }, CONSULTA_MS)
+    }, enCurso ? PROCESSING_POLL_MS : PENDING_POLL_MS)
     return () => clearInterval(timer)
-  }, [enCurso, id, t.notConfirmed])
+  }, [open, enCurso, id, t.notConfirmed])
 
   // Lo armado vence a los minutos; se renueva mientras el cliente no firma.
   useEffect(() => {
@@ -173,6 +179,14 @@ export function Checkout({ id }: { id: string }) {
                   </a>
                 )}
               </div>
+            ) : cobro.status === "CANCELED" || cobro.status === "EXPIRED" ? (
+              <div className="space-y-2">
+                <CircleSlash className="w-10 h-10 text-on-surface-variant mx-auto" />
+                <p className="text-base font-heading text-on-surface">
+                  {cobro.status === "CANCELED" ? t.canceled : t.expired}
+                </p>
+                <p className="text-xs text-on-surface-variant">{t.askForNew}</p>
+              </div>
             ) : enCurso || paso === "enviando" ? (
               <div className="space-y-3" role="status">
                 <Loader2 className="w-6 h-6 animate-spin text-electric-purple mx-auto" />
@@ -205,17 +219,11 @@ export function Checkout({ id }: { id: string }) {
                       {conexion.wallet.name} · {shortenAddress(conexion.address)} · {t.change}
                     </button>
                   </>
-                ) : !showWallets ? (
-                  <button
-                    onClick={() => setShowWallets(true)}
-                    className="text-xs text-on-surface-variant hover:text-on-surface p-2"
-                  >
-                    {t.haveWallet}
-                  </button>
                 ) : wallets === null ? (
                   <Loader2 className="w-5 h-5 animate-spin text-electric-purple mx-auto" aria-label={t.loading} />
                 ) : (
-                  wallets.map((w) => (
+                  <>
+                  {offered.map((w) => (
                     <button
                       key={w.id}
                       onClick={() => conectar(w)}
@@ -223,10 +231,23 @@ export function Checkout({ id }: { id: string }) {
                     >
                       {t.connect} {w.name}
                     </button>
-                  ))
+                  ))}
+                  {offered.length < wallets.length && (
+                    <button
+                      onClick={() => setShowAll(true)}
+                      className="text-xs text-on-surface-variant hover:text-on-surface p-2"
+                    >
+                      {offered.length ? t.otherWallets : t.haveWallet}
+                    </button>
+                  )}
+                  </>
                 )}
                 {error && <p role="alert" className="text-xs text-error">{error}</p>}
               </div>
+            )}
+
+            {cobro.expiresInMs !== null && paso !== "enviando" && (
+              <TimeLeft key={cobro.expiresInMs} ms={cobro.expiresInMs} label={t.expiresIn} />
             )}
 
             {cobro.accounts > 1 && (

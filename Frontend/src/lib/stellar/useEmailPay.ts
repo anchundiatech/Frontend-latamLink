@@ -13,8 +13,14 @@ export function useEmailPay(chargeId: string) {
 
   return useCallback(async (): Promise<Checkout> => {
     const address = await asegurarCuenta()
-    const payment = await emailPayApi.start(chargeId, address)
-    const signature = await firmarHash(address, payment.hashToSign)
-    return emailPayApi.submit(chargeId, payment.id, signature)
+    const next = async () => {
+      const payment = await emailPayApi.start(chargeId, address)
+      const signature = await firmarHash(address, payment.hashToSign)
+      const checkout = await emailPayApi.submit(chargeId, payment.id, signature)
+      return { step: payment.step, checkout }
+    }
+    const first = await next()
+    // The first purchase takes two signatures: one opens the account, one pays.
+    return first.step === "SETUP" ? (await next()).checkout : first.checkout
   }, [asegurarCuenta, firmarHash, chargeId])
 }

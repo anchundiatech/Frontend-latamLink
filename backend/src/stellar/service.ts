@@ -15,7 +15,16 @@ import {
   PLATFORM_FEE_BPS,
   platformKeypair,
 } from "./config.js";
-import { exigirDestinosListos, guardarEnvios, leerEnvios, refreshCharge } from "./checkout.js";
+import {
+  CHARGE_LIFETIME_MS,
+  chargeState,
+  exigirDestinosListos,
+  expiresInMs,
+  guardarEnvios,
+  leerEnvios,
+  refreshCharge,
+} from "./checkout.js";
+import { chargeIdOf, newContractCharge } from "./contract.js";
 import { StellarError, mensajeDeRechazo } from "./errors.js";
 import {
   type SubmitResult,
@@ -77,6 +86,9 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
   return {
     id: cobro.id,
     status: cobro.status,
+    /** The status plus what only matters while the QR is on screen. */
+    state: chargeState(cobro),
+    expiresInMs: expiresInMs(cobro),
     amount: formatAmount(cobro.amount),
     received: formatAmount(cobro.received),
     concept: cobro.concept,
@@ -97,6 +109,9 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
       ? leerEnvios(cobro).map((e) => ({ label: e.label, amount: formatAmount(e.amount) }))
       : null,
     fee: formatAmount(cobro.splitFee),
+    /** Where to verify the payment on the network without trusting us. */
+    contract: cobro.contract,
+    contractChargeId: cobro.contractCharge && chargeIdOf(cobro.contractCharge),
     createdAt: cobro.createdAt,
     paidAt: cobro.paidAt,
     payments: cobro.payments.map((p) => ({
@@ -407,14 +422,26 @@ export async function createCharge(userId: string, input: { amount: bigint; conc
   if (enElPago) await exigirDestinosListos(destinos);
   const aTerceros = envios.filter((e) => e.address !== merchant.address);
 
+  const createdAt = new Date();
+  const [cursor, onContract] = await Promise.all([
+    enElPago ? "0" : latestCursor(merchant.address),
+    newContractCharge({
+      merchant: merchant.address,
+      amount: input.amount,
+      shares: enElPago ? destinos : [],
+      expiresAt: new Date(createdAt.getTime() + CHARGE_LIFETIME_MS),
+    }),
+  ]);
   const cobro = await prisma.stellarCharge.create({
     data: {
+      ...onContract,
+      createdAt,
       merchantId: merchant.id,
       address: merchant.address,
       amount: input.amount,
       concept: input.concept,
       memo: newMemo(),
-      cursor: enElPago ? "0" : await latestCursor(merchant.address),
+      cursor,
       splits: enElPago ? guardarEnvios(envios) : undefined,
       manualSplits: conReparto && !enElPago ? guardarEnvios(aTerceros) : undefined,
       splitFee: comision,
@@ -440,6 +467,24 @@ export async function getCharge(userId: string, id: string) {
   return vistaCobro(
     await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
   );
+}
+
+/**
+ * Cancels a charge so its QR stops working. If the customer got there first, it
+ * returns the charge as paid, or refuses while their payment is on its way.
+ */
+export async function cancelCharge(userId: string, id: string) {
+  const charge = await getCharge(userId, id);
+  if (charge.state === "PAID" || charge.state === "CANCELED") return charge;
+  const { count } = await prisma.stellarCharge.updateMany({
+    where: { id, status: { not: "PAID" }, payTxHash: null, canceledAt: null },
+    data: { canceledAt: new Date() },
+  });
+  const current = await getCharge(userId, id);
+  if (count === 0 && current.state === "PROCESSING") {
+    throw new StellarError(409, "The customer is paying right now. Wait a few seconds.");
+  }
+  return current;
 }
 
 export async function listCharges(userId: string, limit: number) {

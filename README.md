@@ -28,8 +28,8 @@ to buy and no wallet to install.
    with the phone camera, signs in with an email and pays. No wallet, no XLM, no
    memo to copy. On testnet we also give them 5 test USDC the first time.
 3. **Split.** If the merchant set up *Split Routing*, one payment reaches
-   several accounts at once: the shop, a supplier, savings. All of them get paid
-   or none does, with no smart contract.
+   several accounts at once: the shop, a supplier, savings. A Soroban contract
+   moves the money: all of them get paid or none does.
 4. **Withdraw.** The merchant sends USDC anywhere. They sign, the platform pays
    the network fee.
 
@@ -99,6 +99,7 @@ To pay as a customer you need a testnet wallet with USDC. Get some from the
 ### Tests
 
 ```bash
+(cd contracts/latamlink-pos && cargo test)
 (cd backend && pnpm test)
 (cd Frontend && pnpm test)
 ```
@@ -114,25 +115,45 @@ sequenceDiagram
     M->>S: Charge 2.50 USDC
     S-->>M: QR
     C->>S: Open the QR
-    S-->>C: One transaction, one payment per account
+    S-->>C: One call to the contract: pay(customer, charge)
     C->>S: Signed transaction
-    S->>S: Rebuild it and compare hashes
-    S->>N: Submit
-    N-->>S: Confirmed
+    S->>S: Check it is exactly this charge
+    S->>N: Submit, paying the network fee
+    N->>N: Contract splits the USDC and marks the charge as paid
+    N-->>S: Event: charge paid
     S-->>M: Paid, with the split
 ```
 
-The QR is a web link, so the phone camera can open it. A charge without a split
-works the same way, with a single payment. The API also returns a
-[SEP-7](https://stellar.org/protocol/sep-7) link for those charges: a payment made
-that way is found on the network by its memo.
+The QR is a web link, so the phone camera can open it.
+
+### The contract
+
+[`contracts/latamlink-pos`](contracts/latamlink-pos/src/lib.rs) has one job: take the
+payment of a charge. The customer signs `pay(payer, charge)`, and `charge` carries the
+shop, the amount, the split, the expiration and a random number.
+
+- **No memo.** The id of a charge is the hash of its contents. The payment says which
+  sale it is for, so there is nothing to copy and nothing to get wrong.
+- **Nothing to register.** The server calculates that id on its own. A QR costs nothing
+  until somebody pays it.
+- **Paid once.** The contract refuses a second payment and an expired charge, even if
+  someone skips our service and calls it directly.
+- **It never holds money.** The USDC goes from the customer to each account in the same
+  transaction.
+
+The contract has not been audited.
+
+Without a contract configured, the customer pays with a classic transaction that has one
+payment per account and a memo added by the server. The API also returns a
+[SEP-7](https://stellar.org/protocol/sep-7) link for charges without a split.
 
 | What we use | Why |
 |---|---|
 | Sponsored reserves | Merchants start without buying XLM |
-| Fee-bump transactions | The platform pays the network fee on withdrawals |
-| Multi-operation transactions | Atomic split without a contract |
-| Memos and Horizon | Match each payment to its sale |
+| Soroban contract | Splits each payment, refuses a second one and identifies the sale without a memo |
+| Contract events | Find a payment on the network by its charge id |
+| Fee-bump transactions | The platform pays the network fee of payments and withdrawals |
+| Horizon | Balances, withdrawals and classic payments |
 | Freighter, Albedo | Customers who already have a wallet can use it |
 | Privy | Merchants and customers sign in with email; Privy holds the key |
 
@@ -146,6 +167,7 @@ that way is found on the network by its memo.
 |---|---|
 | [`Frontend/`](Frontend/README.md) | Next.js app: POS, dashboard, onboarding, customer checkout |
 | [`backend/`](backend/README.md) | Services. The Stellar one is `src/stellar/` |
+| [`contracts/`](contracts/latamlink-pos/src/lib.rs) | Soroban contract that takes the payments |
 | [`docs/SOLANA.md`](docs/SOLANA.md) | The earlier Solana version |
 
 ## What we built for this hackathon
@@ -157,6 +179,7 @@ commit from that stage is `6a3343e` (September 2, 2026).
 **During the hackathon** we built everything related to Stellar:
 
 - The Stellar service: accounts, charges, history, withdrawals (`backend/src/stellar/`).
+- The Soroban contract that takes the payments (`contracts/latamlink-pos/`).
 - The app running on Stellar: onboarding, POS, dashboard and withdrawals (`Frontend/src/lib/stellar/`).
 - Split Routing on Stellar and the customer payment page (`Frontend/src/app/pay/`).
 - Session checks on the app's API routes.
@@ -167,8 +190,8 @@ commit from that stage is `6a3343e` (September 2, 2026).
 - Paying with an email has been tested with a live Privy account. The merchant screens
   have been tested end to end with a simulated Privy session.
 - Payments with Freighter are built but have only been tested with Albedo.
-- A customer who pays with their own wallet also pays the network fee. With an email, the
-  platform pays it.
+- The first purchase with an email takes two transactions: one opens the customer's account
+  and the other pays.
 - Customers who pay with an email use test USDC. Loading real money is not built yet.
 
 ## En español
