@@ -1,6 +1,14 @@
 import { prisma } from "../lib/prisma.js";
 import { formatAmount } from "./amounts.js";
-import { amountOwed, findCharge, getCheckout, paymentOf, requirePayable, settle } from "./checkout.js";
+import {
+  amountOwed,
+  findCharge,
+  findPayable,
+  getCheckout,
+  paymentOf,
+  requirePayable,
+  settle,
+} from "./checkout.js";
 import { DAILY_TEST_BALANCES_CAP, TEST_BALANCE, platformKeypair } from "./config.js";
 import { StellarError } from "./errors.js";
 import { findTransaction, getAccount } from "./network.js";
@@ -42,8 +50,7 @@ async function requireTestBalance(userId: string, address: string, balance: bigi
 }
 
 export async function startEmailPayment(userId: string, chargeId: string, address: string) {
-  const charge = await findCharge(chargeId);
-  requirePayable(charge, address);
+  const charge = await findPayable(chargeId, address);
 
   const platform = platformKeypair().publicKey();
   if (address === platform) throw new StellarError(422, "That account cannot be used");

@@ -66,21 +66,14 @@ let cachedPlatform: Keypair | null = null;
 
 export function platformKeypair(): Keypair {
   if (!cachedPlatform) {
-    
-    const envSecret = process.env.STELLAR_PLATFORM_SECRET;
-
-    let secret: string;
-
-    if (envSecret) {
-      secret = envSecret;
-    }else if (process.env.RENDER) {
-throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production")
-    }else {
-      secret = readFileSync(join(KEYS_DIR, "stellar-platform-secret.txt"),
-      "utf8",
-    ).trim();
+    const { STELLAR_PLATFORM_SECRET, RENDER } = process.env;
+    if (!STELLAR_PLATFORM_SECRET && RENDER) {
+      throw new Error("Missing STELLAR_PLATFORM_SECRET environment variable in production");
     }
-    cachedPlatform = Keypair.fromSecret(secret);
+    // Locally, the file that `pnpm run setup:stellar` creates.
+    const secret =
+      STELLAR_PLATFORM_SECRET || readFileSync(join(KEYS_DIR, "stellar-platform.secret"), "utf8");
+    cachedPlatform = Keypair.fromSecret(secret.trim());
   }
   return cachedPlatform;
 }

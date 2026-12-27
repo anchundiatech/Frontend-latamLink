@@ -23,9 +23,14 @@ export interface IntentParaFirmar extends StellarIntent {
   expiresAt: string
 }
 
+export type ChargeState = "PENDING" | "PROCESSING" | "PAID" | "CANCELED" | "EXPIRED"
+
 export interface StellarCharge {
   id: string
   status: "PENDING" | "UNDERPAID" | "PAID"
+  state: ChargeState
+  /** Time left to pay. Null when it is no longer running. */
+  expiresInMs: number | null
   amount: string
   received: string
   splits: { label: string; amount: string }[] | null
@@ -77,7 +82,8 @@ export interface Checkout {
   amount: string
   concept: string | null
   accounts: number
-  status: "PENDING" | "PROCESSING" | "PAID"
+  status: ChargeState
+  expiresInMs: number | null
   explorerUrl: string | null
 }
 
@@ -123,6 +129,7 @@ export const stellarApi = {
   crearCobro: (amount: string, concept?: string) =>
     llamar<StellarCharge>("/charges", { amount, concept: concept || undefined }),
   cobro: (id: string) => llamar<StellarCharge>(`/charges/${id}`),
+  cancelarCobro: (id: string) => llamar<StellarCharge>(`/charges/${id}/cancel`, {}),
   cobros: () => llamar<StellarCharge[]>("/charges"),
   crearRetiro: (destination: string, amount: string, memo?: string) =>
     llamar<IntentParaFirmar>("/payouts", { destination, amount, memo: memo || undefined }),

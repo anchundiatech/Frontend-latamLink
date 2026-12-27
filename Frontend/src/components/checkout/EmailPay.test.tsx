@@ -37,6 +37,7 @@ const charge = {
   concept: null,
   accounts: 1,
   status: "PENDING",
+  expiresInMs: 600_000,
   explorerUrl: null,
 }
 const paid = { ...charge, status: "PAID", explorerUrl: "https://x/tx" }

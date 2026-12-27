@@ -30,6 +30,7 @@ const cobro = {
   concept: null,
   accounts: 3,
   status: "PENDING",
+  expiresInMs: 600_000,
   explorerUrl: null,
 }
 const pagado = { ...cobro, status: "PAID", explorerUrl: "https://x/tx" }
@@ -92,6 +93,16 @@ describe("Checkout", () => {
     await user.click(pagar)
     expect(await screen.findByText(/payment complete/i)).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ["CANCELED", /merchant canceled/i],
+    ["EXPIRED", /has expired/i],
+  ])("does not let the customer pay a charge that is %s", async (status, text) => {
+    m.ver.mockResolvedValue({ ...cobro, status, expiresInMs: null })
+    render(<LanguageProvider><Checkout id="c1" /></LanguageProvider>)
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /pay/i })).not.toBeInTheDocument()
   })
 
   it("explica por qué no se puede pagar con esa cuenta", async () => {

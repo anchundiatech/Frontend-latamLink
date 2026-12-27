@@ -18,6 +18,8 @@ export interface Cobro {
   paymentStatus: PaymentStatus
   /** Lo que falta si el cliente pagó de menos. */
   missingAmount: number | null
+  /** The customer already sent the payment and the network is confirming it. */
+  customerPaying: boolean
   /** Comprobante público del pago. */
   explorerUrl: string | null
   /** Cómo se repartió el cobro, si el comercio tiene reparto automático. */
@@ -29,5 +31,10 @@ export interface Cobro {
     concept?: string
   ) => Promise<CobroGenerado>
   startWatching: (reference: string) => void
+  /**
+   * Stops the QR from being paid. Throws if the customer is paying right now;
+   * returns false if they had already paid.
+   */
+  cancel: () => Promise<boolean>
   reset: () => void
 }

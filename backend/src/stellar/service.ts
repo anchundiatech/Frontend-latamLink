@@ -15,7 +15,14 @@ import {
   PLATFORM_FEE_BPS,
   platformKeypair,
 } from "./config.js";
-import { exigirDestinosListos, guardarEnvios, leerEnvios, refreshCharge } from "./checkout.js";
+import {
+  chargeState,
+  exigirDestinosListos,
+  expiresInMs,
+  guardarEnvios,
+  leerEnvios,
+  refreshCharge,
+} from "./checkout.js";
 import { StellarError, mensajeDeRechazo } from "./errors.js";
 import {
   type SubmitResult,
@@ -77,6 +84,9 @@ function vistaCobro(cobro: StellarCharge & { payments: StellarPayment[] }) {
   return {
     id: cobro.id,
     status: cobro.status,
+    /** The status plus what only matters while the QR is on screen. */
+    state: chargeState(cobro),
+    expiresInMs: expiresInMs(cobro),
     amount: formatAmount(cobro.amount),
     received: formatAmount(cobro.received),
     concept: cobro.concept,
@@ -440,6 +450,24 @@ export async function getCharge(userId: string, id: string) {
   return vistaCobro(
     await prisma.stellarCharge.findUniqueOrThrow({ where: { id }, include: { payments: true } }),
   );
+}
+
+/**
+ * Cancels a charge so its QR stops working. If the customer got there first, it
+ * returns the charge as paid, or refuses while their payment is on its way.
+ */
+export async function cancelCharge(userId: string, id: string) {
+  const charge = await getCharge(userId, id);
+  if (charge.state === "PAID" || charge.state === "CANCELED") return charge;
+  const { count } = await prisma.stellarCharge.updateMany({
+    where: { id, status: { not: "PAID" }, payTxHash: null, canceledAt: null },
+    data: { canceledAt: new Date() },
+  });
+  const current = await getCharge(userId, id);
+  if (count === 0 && current.state === "PROCESSING") {
+    throw new StellarError(409, "The customer is paying right now. Wait a few seconds.");
+  }
+  return current;
 }
 
 export async function listCharges(userId: string, limit: number) {
