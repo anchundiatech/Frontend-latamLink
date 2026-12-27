@@ -133,12 +133,13 @@ const MAX_XLM_FOR_TEST_BALANCE = "200";
 /**
  * First payment of a customer who has nothing yet. One transaction opens the
  * account, adds the test balance and pays, so they sign once and it either all
- * happens or none of it does. Needs both signatures.
+ * happens or none of it does. Needs both signatures. Without `pago` it only
+ * leaves the account ready: a contract call cannot share a transaction.
  */
 export function buildFirstPayment(
   platform: Account,
   customer: string,
-  pago: PagoRepartido,
+  pago: PagoRepartido | null,
   opts: {
     createAccount: boolean;
     addTrustline: boolean;
@@ -167,7 +168,8 @@ export function buildFirstPayment(
         })
       : Operation.payment({ destination: customer, asset: USDC, amount }),
   );
-  return conReparto(tx, pago, customer).setTimeout(TX_TIMEOUT_S).build();
+  if (pago) conReparto(tx, pago, customer);
+  return tx.setTimeout(TX_TIMEOUT_S).build();
 }
 
 /**

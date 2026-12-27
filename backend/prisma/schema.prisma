@@ -224,6 +224,11 @@ model StellarCharge {
   distributionId   String?             @map("distribution_id")
   // El comerciante decidió no repartirlo.
   splitDiscardedAt DateTime?           @map("split_discarded_at")
+  // Soroban contract that takes the payment, the charge as it travels in the call
+  // (base64) and the ledger to look for it from. Null: classic payment with memo.
+  contract         String?
+  contractCharge   String?             @map("contract_charge")
+  contractLedger   Int?                @map("contract_ledger")
 
   merchant      StellarMerchant       @relation(fields: [merchantId], references: [id])
   distribution  StellarIntent?        @relation(fields: [distributionId], references: [id])
@@ -259,6 +264,8 @@ model StellarEmailPayment {
   address     String
   // The same transaction also gave the customer a test balance.
   funded      Boolean
+  // It only leaves the account ready: the payment comes in the next transaction.
+  setupOnly   Boolean   @default(false) @map("setup_only")
   xdr         String
   // Hash the customer signs. The network finds a fee-bump by it too.
   txHash      String    @map("tx_hash")
