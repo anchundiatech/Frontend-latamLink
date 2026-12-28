@@ -1,5 +1,5 @@
 export interface WalletCliente {
-  id: "freighter" | "freighter-app" | "albedo"
+  id: "freighter" | "freighter-app" | "albedo" | "rabet" | "hana"
   name: string
   /** Asks for permission and returns the account (G...) that will pay. */
   conectar: () => Promise<string>
