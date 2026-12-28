@@ -1,17 +1,16 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Check, CircleSlash, ExternalLink, GitBranch, Loader2, ShieldCheck } from "lucide-react"
+import { Check, CircleSlash, ExternalLink, GitBranch, Loader2, ShieldCheck, Wallet } from "lucide-react"
 import { Logo } from "@/components/Logo"
-import { config } from "@/lib/config"
 import { useLanguage } from "@/lib/i18n/LanguageProvider"
 import { checkoutApi, type Checkout as DatosCobro, type PagoArmado } from "@/lib/stellar/api"
 import { CanceladoPorCliente, cargarWallets, type WalletCliente } from "@/lib/stellar/wallets"
 import { shortenAddress } from "@/lib/utils"
-import { EmailPay } from "./EmailPay"
 import { payButton, walletButton } from "./styles"
 import { TimeLeft } from "./TimeLeft"
 
+const FREIGHTER_URL = "https://www.freighter.app/"
 const PROCESSING_POLL_MS = 3000
 /** Slower while nobody is paying: only to notice a cancellation or another payer. */
 const PENDING_POLL_MS = 6000
@@ -36,11 +35,12 @@ export function Checkout({ id }: { id: string }) {
   const [conexion, setConexion] = useState<Conexion | null>(null)
   const [paso, setPaso] = useState<"libre" | "wallet" | "enviando">("libre")
   const [error, setError] = useState<string | null>(null)
-  const [emailBusy, setEmailBusy] = useState(false)
-  // Albedo is the hardest one for a newcomer, so it stays behind a tap unless
-  // there is no email sign-in to offer instead.
-  const [showAll, setShowAll] = useState(!config.privyAppId)
-  const offered = (wallets ?? []).filter((w) => showAll || w.id !== "albedo")
+  // The customer has no LatamLink account: they pay from their own wallet. The
+  // ones they have installed come first; Albedo needs no install.
+  const [showOthers, setShowOthers] = useState(false)
+  const installed = (wallets ?? []).filter((w) => w.id !== "albedo")
+  const albedo = wallets?.find((w) => w.id === "albedo")
+  const noneInstalled = wallets !== null && installed.length === 0
   // Albedo no avisa si el cliente cierra su ventana. "Cancelar" cambia el turno
   // y una respuesta de un turno anterior se descarta.
   const turno = useRef(0)
@@ -194,10 +194,7 @@ export function Checkout({ id }: { id: string }) {
               </div>
             ) : (
               <div className="space-y-3">
-                {config.privyAppId && paso === "libre" && !conexion && (
-                  <EmailPay charge={cobro} onUpdate={setCobro} onBusy={setEmailBusy} />
-                )}
-                {emailBusy ? null : paso === "wallet" ? (
+                {paso === "wallet" ? (
                   <>
                     <p className="flex items-center justify-center gap-2 text-sm text-on-surface-variant" role="status">
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -220,26 +217,48 @@ export function Checkout({ id }: { id: string }) {
                     </button>
                   </>
                 ) : wallets === null ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-electric-purple mx-auto" aria-label={t.loading} />
+                  <p className="flex items-center justify-center gap-2 text-sm text-on-surface-variant" role="status">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {t.findingWallet}
+                  </p>
                 ) : (
                   <>
-                  {offered.map((w) => (
-                    <button
-                      key={w.id}
-                      onClick={() => conectar(w)}
-                      className={config.privyAppId ? walletButton : payButton}
-                    >
-                      {t.connect} {w.name}
-                    </button>
-                  ))}
-                  {offered.length < wallets.length && (
-                    <button
-                      onClick={() => setShowAll(true)}
-                      className="text-xs text-on-surface-variant hover:text-on-surface p-2"
-                    >
-                      {offered.length ? t.otherWallets : t.haveWallet}
-                    </button>
-                  )}
+                    {installed.map((w, i) => (
+                      <button key={w.id} onClick={() => conectar(w)} className={i === 0 ? payButton : walletButton}>
+                        <Wallet className="w-4 h-4" />
+                        {t.connect} {w.name}
+                      </button>
+                    ))}
+                    {noneInstalled && (
+                      <>
+                        <p className="text-sm text-on-surface-variant">{t.noWallet}</p>
+                        {albedo && (
+                          <div className="space-y-2">
+                            <button onClick={() => conectar(albedo)} className={payButton}>
+                              {t.connect} {albedo.name}
+                            </button>
+                            <p className="text-xs text-on-surface-variant">{t.albedoHint}</p>
+                          </div>
+                        )}
+                        <a href={FREIGHTER_URL} target="_blank" rel="noopener noreferrer" className={walletButton}>
+                          {t.installWallet}
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                      </>
+                    )}
+                    {!noneInstalled && albedo && !showOthers && (
+                      <button
+                        onClick={() => setShowOthers(true)}
+                        className="text-xs text-on-surface-variant hover:text-on-surface p-2"
+                      >
+                        {t.otherWallets}
+                      </button>
+                    )}
+                    {showOthers && !noneInstalled && albedo && (
+                      <button onClick={() => conectar(albedo)} className={walletButton}>
+                        {t.connect} {albedo.name}
+                      </button>
+                    )}
                   </>
                 )}
                 {error && <p role="alert" className="text-xs text-error">{error}</p>}
