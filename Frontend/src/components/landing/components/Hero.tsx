@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { esStellar } from "@/lib/config";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { Check, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -45,16 +47,25 @@ export default function HeroSection() {
           </p>
 
           <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() =>
-                document
-                  .getElementById("contacto")
-                  ?.scrollIntoView({ behavior: "smooth" })
-              }
-              className="h-12 px-5 rounded-default bg-primary text-white font-medium hover:bg-primary/90 transition-colors cursor-pointer"
-            >
-              {t.hero.cta1}
-            </button>
+            {esStellar ? (
+              <Link
+                href="/login"
+                className="h-12 px-5 rounded-default bg-primary text-white font-medium hover:bg-primary/90 transition-colors inline-flex items-center"
+              >
+                {t.nav.createBusiness}
+              </Link>
+            ) : (
+              <button
+                onClick={() =>
+                  document
+                    .getElementById("contacto")
+                    ?.scrollIntoView({ behavior: "smooth" })
+                }
+                className="h-12 px-5 rounded-default bg-primary text-white font-medium hover:bg-primary/90 transition-colors cursor-pointer"
+              >
+                {t.hero.cta1}
+              </button>
+            )}
             <button
               onClick={() =>
                 document
