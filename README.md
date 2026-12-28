@@ -25,8 +25,8 @@ to buy and no wallet to install.
 1. **Sign up.** The merchant's Stellar account is created behind the scenes.
    The platform sponsors its reserves, so it starts at 0 XLM.
 2. **Charge.** The merchant types an amount and shows a QR. The customer opens it
-   with the phone camera, signs in with an email and pays. No wallet, no XLM, no
-   memo to copy. On testnet we also give them 5 test USDC the first time.
+   and pays from their own Stellar wallet: the page finds the ones installed in
+   the browser. The customer needs no LatamLink account and has no memo to copy.
 3. **Split.** If the merchant set up *Split Routing*, one payment reaches
    several accounts at once: the shop, a supplier, savings. A Soroban contract
    moves the money: all of them get paid or none does.
@@ -154,8 +154,8 @@ payment per account and a memo added by the server. The API also returns a
 | Contract events | Find a payment on the network by its charge id |
 | Fee-bump transactions | The platform pays the network fee of payments and withdrawals |
 | Horizon | Balances, withdrawals and classic payments |
-| Freighter, Albedo | Customers who already have a wallet can use it |
-| Privy | Merchants and customers sign in with email; Privy holds the key |
+| Freighter, Rabet, Hana, Albedo | Customers pay from their own wallet |
+| Privy | Merchants sign in with email; Privy holds the key |
 
 **Safety rules**
 
@@ -187,12 +187,8 @@ commit from that stage is `6a3343e` (September 2, 2026).
 ### Current limits
 
 - Testnet only.
-- Paying with an email has been tested with a live Privy account. The merchant screens
-  have been tested end to end with a simulated Privy session.
-- Payments with Freighter are built but have only been tested with Albedo.
-- The first purchase with an email takes two transactions: one opens the customer's account
-  and the other pays.
-- Customers who pay with an email use test USDC. Loading real money is not built yet.
+- The merchant screens have been tested end to end with a simulated Privy session.
+- Payments with Freighter, Rabet and Hana are built but have only been tested with Albedo.
 
 ## En español
 
