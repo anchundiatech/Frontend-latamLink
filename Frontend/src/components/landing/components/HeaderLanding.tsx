@@ -45,6 +45,11 @@ export default function HeaderLanding() {
     setLocale(locale === "es" ? "en" : "es");
   };
 
+  // On Stellar anyone can open an account; elsewhere there is only a waitlist.
+  const start = esStellar
+    ? { href: "/login", label: t.nav.createBusiness }
+    : { href: "#contacto", label: t.nav.Getstarted };
+
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
@@ -114,10 +119,10 @@ export default function HeaderLanding() {
           {/* CTA */}
           <li>
             <a
-              href="#contacto"
+              href={start.href}
               className="bg-primary text-white px-4 py-2 rounded-default text-sm font-medium transition-colors hover:bg-primary/90 inline-block"
             >
-              {t.nav.Getstarted}
+              {start.label}
             </a>
           </li>
         </ul>
@@ -184,11 +189,11 @@ export default function HeaderLanding() {
                 ))}
                 <li className="pt-2">
                   <a
-                    href="#contacto"
+                    href={start.href}
                     onClick={closeMenu}
                     className="block text-center bg-primary text-white px-5 py-3 rounded-default text-sm font-medium transition-colors hover:bg-primary/90"
                   >
-                    {t.nav.Getstarted}
+                    {start.label}
                   </a>
                 </li>
               </ul>

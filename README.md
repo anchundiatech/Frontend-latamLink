@@ -35,6 +35,11 @@ to buy and no wallet to install.
 
 ### See it on the network
 
+The payment contract is published on testnet:
+[`CDYS3FYU7PQKVVXLCFDUOCGBY427V5IVYJWETDKVFUV6OG56IIN7YF4O`](https://stellar.expert/explorer/testnet/contract/CDYS3FYU7PQKVVXLCFDUOCGBY427V5IVYJWETDKVFUV6OG56IIN7YF4O).
+[This payment](https://stellar.expert/explorer/testnet/tx/85f922a1034ec42518ed4c5dc7dfa4883310359e51a23bf24d60c644cd252165)
+went through it, from a wallet with 0 XLM.
+
 This sale of 2.50 USDC was charged from the POS and paid with the Albedo wallet:
 [one transaction, four payments](https://stellar.expert/explorer/testnet/tx/c0e138b30167e4710823c951ab96e0d1181851d89279be96c3d2ceaf4aa8ed84).
 
@@ -50,9 +55,20 @@ the shop's own share pays it on withdrawal. No dollar is charged twice.
 
 ## Try it
 
+### Online, in about three minutes
+
+You only need two email addresses. Nothing to install and no crypto to buy.
+
+1. Open [latamlinkpay.xyz](https://www.latamlinkpay.xyz/login), sign in and create your business.
+2. In the POS, charge 1 USDC and open the payment link in a private window.
+3. Pay with the other email. It gets 5 test USDC the first time.
+4. The POS shows the sale as paid, with a link to the transaction.
+
+### On your computer
+
 You need Node 22.12+, pnpm 9 and Docker.
 
-### 1. Check the whole flow on testnet
+#### 1. Check the whole flow on testnet
 
 No accounts or API keys needed. It creates merchants, charges, splits and
 withdraws with real testnet transactions, and checks that tampered payments are
@@ -72,7 +88,7 @@ pnpm run setup:stellar     # creates and funds the platform account
 pnpm run e2e:stellar       # ends with "TODO OK"
 ```
 
-### 2. Run the app
+#### 2. Run the app
 
 Sign-in uses [Privy](https://dashboard.privy.io). Create a free app there,
 enable email login, and copy its App ID.
