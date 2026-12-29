@@ -5,6 +5,7 @@ const en = {
     howitworks: "How it works",
     benefits: "Benefits",
     Aboutus: "About us",
+    createBusiness: "Create my business",
     Getstarted: "Get early access"
   },
   hero: {
@@ -177,6 +178,7 @@ const es: typeof en = {
     howitworks: "Cómo funciona",
     benefits: "Beneficios",
     Aboutus: "Nosotros",
+    createBusiness: "Crear mi comercio",
     Getstarted: "Únete a la lista"
   },
   hero: {
