@@ -153,23 +153,3 @@ export const checkoutApi = {
   enviar: (id: string, signedXdr: string) =>
     pedir<Checkout>(`/checkout/${encodeURIComponent(id)}/submit`, { signedXdr }),
 }
-
-/** Paying with an email: the customer signs in, and the server builds the payment. */
-export const emailPayApi = {
-  start: (id: string, address: string) =>
-    llamar<{
-      id: string
-      hashToSign: `0x${string}`
-      expiresAt: string
-      /** SETUP only leaves a new account ready: the payment is the next one. */
-      step?: "SETUP" | "PAY"
-    }>(
-      `/checkout/${encodeURIComponent(id)}/email-payment`,
-      { address }
-    ),
-  submit: (id: string, paymentId: string, signature: string) =>
-    llamar<Checkout>(
-      `/checkout/${encodeURIComponent(id)}/email-payment/${encodeURIComponent(paymentId)}/submit`,
-      { signature }
-    ),
-}

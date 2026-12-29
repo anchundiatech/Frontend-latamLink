@@ -12,16 +12,16 @@ const m = vi.hoisted(() => {
     enviar: vi.fn(),
     conectar: vi.fn(),
     firmar: vi.fn(),
+    cargarWallets: vi.fn(),
     Cancelado,
   }
 })
 vi.mock("@/lib/stellar/api", () => ({ checkoutApi: m }))
 vi.mock("@/lib/stellar/wallets", () => ({
   CanceladoPorCliente: m.Cancelado,
-  cargarWallets: async () => [
-    { id: "albedo", name: "Albedo", conectar: m.conectar, firmar: m.firmar },
-  ],
+  cargarWallets: m.cargarWallets,
 }))
+const albedo = { id: "albedo", name: "Albedo", conectar: m.conectar, firmar: m.firmar }
 
 const cobro = {
   id: "c1",
@@ -47,6 +47,7 @@ describe("Checkout", () => {
     vi.resetAllMocks()
     localStorage.setItem("locale", "en")
     m.ver.mockResolvedValue(cobro)
+    m.cargarWallets.mockResolvedValue([albedo])
     m.conectar.mockResolvedValue("GCLIENTE")
     m.armar.mockResolvedValue({
       xdr: "XDR",
@@ -111,5 +112,24 @@ describe("Checkout", () => {
     render(<LanguageProvider><Checkout id="c1" /></LanguageProvider>)
     await user.click(await screen.findByRole("button", { name: /pay with albedo/i }))
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Insufficient balance"))
+  })
+
+  it("puts the installed wallet first and Albedo behind a tap", async () => {
+    m.cargarWallets.mockResolvedValue([{ ...albedo, id: "freighter", name: "Freighter" }, albedo])
+    const user = userEvent.setup()
+    render(<LanguageProvider><Checkout id="c1" /></LanguageProvider>)
+    expect(await screen.findByRole("button", { name: /pay with freighter/i })).toBeInTheDocument()
+    expect(screen.queryByText(/didn't find a stellar wallet/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /albedo/i })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /other wallets/i }))
+    expect(screen.getByRole("button", { name: /pay with albedo/i })).toBeInTheDocument()
+  })
+
+  it("says so when there is no wallet, and offers ways to pay", async () => {
+    render(<LanguageProvider><Checkout id="c1" /></LanguageProvider>)
+    expect(await screen.findByText(/didn't find a stellar wallet/i)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /email/i })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /pay with albedo/i })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /get freighter/i })).toHaveAttribute("href", "https://www.freighter.app/")
   })
 })

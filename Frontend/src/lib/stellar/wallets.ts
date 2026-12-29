@@ -1,7 +1,9 @@
 // Wallets a customer can pay with. Freighter is an extension on a computer and an
-// app on a phone; Albedo is a website and needs no install.
+// app on a phone; Rabet and Hana are extensions; Albedo is a website and needs no
+// install.
 
 import { canUseFreighterApp, loadFreighterApp } from "./freighterApp"
+import { findInjectedWallets } from "./injectedWallets"
 import { CanceladoPorCliente, type WalletCliente } from "./walletTypes"
 
 export { CanceladoPorCliente, type WalletCliente }
@@ -14,21 +16,14 @@ function traducir(error: { code?: number; message?: string }): Error {
     : new Error(error.message ?? "Wallet error")
 }
 
-/**
- * Wallets disponibles en este navegador. Se cargan antes de mostrar los botones
- * porque Albedo abre una ventana: si hubiera que esperar una descarga después
- * del toque, el navegador la bloquearía.
- */
-export async function cargarWallets(): Promise<WalletCliente[]> {
-  const [freighter, { default: albedo }] = await Promise.all([
-    import("@stellar/freighter-api"),
-    import("@albedo-link/intent"),
-  ])
-  const disponibles: WalletCliente[] = []
+/** WalletConnect must not keep the other wallets waiting. */
+const APP_TIMEOUT_MS = 6000
 
+async function findFreighter(): Promise<WalletCliente | null> {
+  const freighter = await import("@stellar/freighter-api")
   const { isConnected } = await freighter.isConnected()
   if (isConnected) {
-    disponibles.push({
+    return {
       id: "freighter",
       name: "Freighter",
       conectar: async () => {
@@ -41,19 +36,20 @@ export async function cargarWallets(): Promise<WalletCliente[]> {
         if (r.error) throw traducir(r.error)
         return r.signedTxXdr
       },
-    })
+    }
   }
+  if (!canUseFreighterApp()) return null
+  return Promise.race([
+    loadFreighterApp(),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("WalletConnect took too long")), APP_TIMEOUT_MS),
+    ),
+  ])
+}
 
-  if (!isConnected && canUseFreighterApp()) {
-    // If WalletConnect is down, the customer still has the other ways to pay.
-    const app = await loadFreighterApp().catch((e) => {
-      console.error("Could not load WalletConnect:", e)
-      return null
-    })
-    if (app) disponibles.push(app)
-  }
-
-  disponibles.push({
+async function loadAlbedo(): Promise<WalletCliente> {
+  const { default: albedo } = await import("@albedo-link/intent")
+  return {
     id: "albedo",
     name: "Albedo",
     conectar: () =>
@@ -66,6 +62,28 @@ export async function cargarWallets(): Promise<WalletCliente[]> {
         (r) => r.signed_envelope_xdr,
         (e) => Promise.reject(traducir(e))
       ),
+  }
+}
+
+/** If one wallet fails to load, the customer still has the others. */
+async function orNull<T>(wallet: Promise<T>): Promise<T | null> {
+  return wallet.catch((e) => {
+    console.error("Could not load a wallet:", e)
+    return null
   })
-  return disponibles
+}
+
+/**
+ * Wallets disponibles en este navegador, primero las que el cliente tiene
+ * instaladas. Se cargan antes de mostrar los botones porque Albedo abre una
+ * ventana: si hubiera que esperar una descarga después del toque, el navegador
+ * la bloquearía.
+ */
+export async function cargarWallets(): Promise<WalletCliente[]> {
+  const [freighter, injected, albedo] = await Promise.all([
+    orNull(findFreighter()),
+    orNull(findInjectedWallets()),
+    orNull(loadAlbedo()),
+  ])
+  return [freighter, ...(injected ?? []), albedo].filter((w) => w !== null)
 }
