@@ -3,7 +3,7 @@
 // abuses that must fail. Needs DATABASE_URL, setup:stellar and STELLAR_POS_CONTRACT.
 import { strict as assert } from "node:assert";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { prisma } from "../src/lib/prisma.js";
+import { prisma } from "../../src/lib/prisma.js";
 import {
   NETWORK_PASSPHRASE,
   POS_CONTRACT,
@@ -11,10 +11,10 @@ import {
   horizon,
   platformKeypair,
   sorobanRpc,
-} from "../src/stellar/config.js";
-import { submit as submitToNetwork } from "../src/stellar/network.js";
-import { parseTransaction, sponsorFee } from "../src/stellar/transactions.js";
-import { payWithEmail, signHash, signXdr, startService } from "./stellarHarness.js";
+} from "../../src/stellar/config.js";
+import { submit as submitToNetwork } from "../../src/stellar/network.js";
+import { parseTransaction, sponsorFee } from "../../src/stellar/transactions.js";
+import { payWithEmail, signHash, signXdr, startService } from "../stellarHarness.js";
 
 assert.ok(POS_CONTRACT, "Set STELLAR_POS_CONTRACT: pnpm run deploy:contract");
 const service = await startService();

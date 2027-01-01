@@ -6,9 +6,9 @@
 //   4. Verifica que el dinero se repartió según la configuración del comercio.
 import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import { readFileSync } from "node:fs";
-import { getConnection, loadKeypair } from "../src/config.js";
-import { fetchMerchant, deriveGasVaultPda } from "../src/solana/merchant.js";
-import { PROGRAM_ID } from "../src/solana/constants.js";
+import { getConnection, loadKeypair } from "../../src/config.js";
+import { fetchMerchant, deriveGasVaultPda } from "../../src/solana/merchant.js";
+import { PROGRAM_ID } from "../../src/solana/constants.js";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 const AMOUNT_HUMAN = 2; // 2 unidades del token de prueba

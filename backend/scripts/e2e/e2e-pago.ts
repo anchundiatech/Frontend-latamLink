@@ -4,9 +4,9 @@
 import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { createApp } from "../src/server.js";
-import { getConnection, loadKeypair } from "../src/config.js";
-import { deriveGasVaultPda, deriveVaultPda } from "../src/solana/merchant.js";
+import { createApp } from "../../src/server.js";
+import { getConnection, loadKeypair } from "../../src/config.js";
+import { deriveGasVaultPda, deriveVaultPda } from "../../src/solana/merchant.js";
 
 const AMOUNT = 10_000_000n; // 10 USDC-test
 

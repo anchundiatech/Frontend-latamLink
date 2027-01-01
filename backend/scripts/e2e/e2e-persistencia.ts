@@ -4,7 +4,7 @@
 //   2. Cobra con el flujo sin gas de la app (build → firma → submit).
 //   3. Verifica que el cobro quedó en el historial con su desglose exacto.
 import { Transaction } from "@solana/web3.js";
-import { loadKeypair } from "../src/config.js";
+import { loadKeypair } from "../../src/config.js";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 const OWNER = process.env.OWNER_PUBKEY ?? "";

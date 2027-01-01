@@ -5,9 +5,9 @@
 // the contract is in e2e-contract.ts.
 import { strict as assert } from "node:assert";
 import { Asset, Keypair, Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { prisma } from "../src/lib/prisma.js";
-import { NETWORK_PASSPHRASE, POS_CONTRACT, USDC, horizon } from "../src/stellar/config.js";
-import { signHash, signXdr, startService } from "./stellarHarness.js";
+import { prisma } from "../../src/lib/prisma.js";
+import { NETWORK_PASSPHRASE, POS_CONTRACT, USDC, horizon } from "../../src/stellar/config.js";
+import { signHash, signXdr, startService } from "../stellarHarness.js";
 
 assert.equal(POS_CONTRACT, null, "Run it without STELLAR_POS_CONTRACT");
 const service = await startService();
